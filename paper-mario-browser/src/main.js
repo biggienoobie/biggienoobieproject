@@ -17,24 +17,40 @@ const paper=(color)=>new THREE.MeshStandardMaterial({color,roughness:1,side:THRE
 function box(w,h,d,color,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
 function paperSprite(draw,w,h){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');draw(ctx);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(w,h,1);sprite.castShadow=true;return sprite;}
 function drawHero(ctx,pose='idle',frame=0){
-  ctx.save();const walking=pose==='walk',swing=walking?Math.sin(frame*Math.PI/2):0;
-  if(pose==='idle')ctx.translate(0,frame===0?0:2);
-  const dark='#604737',coat='#327b83';
-  ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,58,11,0,0,Math.PI*2);ctx.fill();
-  function stroke(p,c,w){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=dark;ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
-  stroke([[108,220],[108-swing*10,247],[101-swing*15,270]],'#6b5140',13);stroke([[148,220],[148+swing*10,247],[155+swing*15,270]],'#6b5140',13);
-  ctx.fillStyle='#49372e';ctx.beginPath();ctx.ellipse(96-swing*15,273,17,8,0,0,Math.PI*2);ctx.ellipse(160+swing*15,273,17,8,0,0,Math.PI*2);ctx.fill();
-  stroke([[88,174],[73+swing*11,199],[78+swing*11,220]],'#e8b65f',11);stroke([[168,174],[183-swing*11,199],[178-swing*11,220]],'#e8b65f',11);
-  ctx.fillStyle=coat;ctx.strokeStyle='#244e56';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(91,161);ctx.quadraticCurveTo(128,145,165,161);ctx.lineTo(174,229);ctx.quadraticCurveTo(128,245,82,229);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#e7c77d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(128,170);ctx.lineTo(128,226);ctx.stroke();
-  ctx.fillStyle='#e8b65f';ctx.beginPath();ctx.moveTo(88,166);ctx.lineTo(168,166);ctx.lineTo(157,188);ctx.lineTo(128,178);ctx.lineTo(99,188);ctx.closePath();ctx.fill();ctx.strokeStyle=dark;ctx.lineWidth=5;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(151,177);ctx.lineTo(188,202);ctx.lineTo(171,225);ctx.lineTo(145,198);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#f1c99b';ctx.strokeStyle=dark;ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(128,111,48,53,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.moveTo(82,108);ctx.quadraticCurveTo(77,54,128,54);ctx.quadraticCurveTo(179,55,176,112);ctx.lineTo(160,94);ctx.lineTo(145,105);ctx.lineTo(128,91);ctx.lineTo(108,105);ctx.lineTo(94,94);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#f1c99b';ctx.beginPath();ctx.ellipse(128,126,39,35,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#3c342f';ctx.beginPath();ctx.ellipse(111,128,4.5,7,0,0,Math.PI*2);ctx.ellipse(145,128,4.5,7,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#a96854';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(128,145,10,.15,Math.PI-.15);ctx.stroke();
-  if(pose==='jump'){stroke([[91,176],[66,145]],'#e8b65f',9);stroke([[165,176],[190,145]],'#e8b65f',9);}
+  // Profil latéral : le héros regarde vers la droite, comme dans un RPG papier.
+  ctx.save();
+  const walking=pose==='walk',swing=walking?Math.sin(frame*Math.PI/2):0;
+  if(pose==='idle')ctx.translate(0,frame===0?0:1.5);
+  const ink='#604737',skin='#f1c99b',coat='#327b83';
+  ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,49,10,0,0,Math.PI*2);ctx.fill();
+  function stroke(p,c,w){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
+  // Jambes décalées en profondeur, avec alternance pendant la marche.
+  stroke([[112,218],[108-swing*9,245],[101-swing*14,269]],'#6b5140',13);
+  stroke([[139,218],[143+swing*9,245],[151+swing*14,269]],'#80614a',12);
+  ctx.fillStyle='#49372e';ctx.beginPath();ctx.ellipse(96-swing*14,272,18,8,-.08,0,Math.PI*2);ctx.ellipse(157+swing*14,272,17,8,.08,0,Math.PI*2);ctx.fill();
+  // Bras visibles en silhouette latérale.
+  stroke([[105,171],[91+swing*10,198],[99+swing*10,219]],'#e8b65f',11);
+  stroke([[145,174],[161-swing*10,198],[155-swing*10,218]],'#dca653',10);
+  // Veste de trois-quarts, plus étroite que la vue de face.
+  ctx.fillStyle=coat;ctx.strokeStyle='#244e56';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(103,158);ctx.quadraticCurveTo(132,146,153,163);ctx.lineTo(158,225);ctx.quadraticCurveTo(129,241,99,226);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#e7c77d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(130,168);ctx.lineTo(130,225);ctx.stroke();
+  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(96,164);ctx.quadraticCurveTo(128,151,157,166);ctx.lineTo(147,187);ctx.lineTo(125,179);ctx.lineTo(104,190);ctx.closePath();ctx.fill();ctx.stroke();
+  // Écharpe qui retombe derrière le personnage.
+  ctx.fillStyle='#e8b65f';ctx.beginPath();ctx.moveTo(105,177);ctx.lineTo(82,211);ctx.lineTo(96,229);ctx.lineTo(119,188);ctx.closePath();ctx.fill();ctx.stroke();
+  // Cheveux à l'arrière du crâne.
+  ctx.fillStyle='#5a4438';ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(91,119);ctx.quadraticCurveTo(76,67,119,57);ctx.quadraticCurveTo(164,45,177,91);ctx.lineTo(158,105);ctx.lineTo(130,91);ctx.lineTo(109,111);ctx.closePath();ctx.fill();ctx.stroke();
+  // Visage de profil : front, nez proéminent et menton tournés vers la droite.
+  ctx.fillStyle=skin;ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.beginPath();
+  ctx.moveTo(111,82);ctx.quadraticCurveTo(151,65,166,96);ctx.quadraticCurveTo(173,107,174,124);
+  ctx.quadraticCurveTo(190,135,181,143);ctx.quadraticCurveTo(176,148,166,146);
+  ctx.quadraticCurveTo(163,169,143,174);ctx.quadraticCurveTo(117,174,105,151);
+  ctx.quadraticCurveTo(93,125,111,82);ctx.closePath();ctx.fill();ctx.stroke();
+  // Une seule pupille visible, orientée vers l'avant.
+  ctx.fillStyle='#3c342f';ctx.beginPath();ctx.ellipse(155,119,5,8,.12,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a96854';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(158,155);ctx.quadraticCurveTo(168,160,174,153);ctx.stroke();
+  // Petite mèche caractéristique sur le front.
+  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.moveTo(127,75);ctx.quadraticCurveTo(151,67,168,91);ctx.lineTo(150,88);ctx.lineTo(137,101);ctx.lineTo(124,91);ctx.closePath();ctx.fill();
+  if(pose==='jump'){stroke([[108,174],[87,143]],'#e8b65f',9);stroke([[148,174],[173,143]],'#dca653',9);}
   ctx.restore();
 }
 function drawVillager(ctx){
