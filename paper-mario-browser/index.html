@@ -1,3 +1,29 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#8fd3ff"><title>Aventure papier — Prototype</title></head>
-<body><main id="game" aria-label="Prototype de jeu 3D"><div id="hud"><div class="brand">AVENTURE <span>PAPIER</span></div><p>Prototype de plateforme 3D</p><div class="help">Déplacement : ZQSD / WASD · Saut : Espace</div></div><div id="message" aria-live="polite">Explore le petit monde !</div></main><script type="module" src="/src/main.js"></script></body></html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5dca0">
+  <title>Les Chroniques de Papier — Démo</title>
+</head>
+<body>
+  <main id="game">
+    <div id="scene-label"><span class="seal">✦</span><span>LES CHRONIQUES DE PAPIER</span><small>CHAPITRE 1 · LE VILLAGE DES PAGES</small></div>
+    <div id="hint">ZQSD / flèches : se déplacer　·　Espace : parler / confirmer</div>
+    <section id="dialogue" class="hidden" aria-live="polite">
+      <div class="speaker" id="speaker">Villageois</div>
+      <p id="dialogue-text"></p>
+      <div class="dialogue-footer"><span id="dialogue-progress">ESPACE POUR CONTINUER</span><span>▼</span></div>
+    </section>
+    <section id="battle" class="hidden" aria-live="polite">
+      <div class="battle-top"><span>RENCONTRE INATTENDUE</span><span id="battle-status">À TON TOUR</span></div>
+      <div class="enemy-card"><div class="enemy-art">✿</div><strong>Gribouilleur sauvage</strong><small id="enemy-hp">ÉNERGIE　♥ ♥ ♥</small></div>
+      <p id="battle-message">Un Gribouilleur bloque le chemin !</p>
+      <div class="battle-actions"><button id="attack">✦ Attaquer</button><button id="guard">▣ Se protéger</button></div>
+      <div class="battle-help">Astuce : appuie sur ESPACE au bon moment pour renforcer ton action.</div>
+    </section>
+    <div id="toast" class="hidden"></div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
