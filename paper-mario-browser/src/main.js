@@ -18,7 +18,7 @@ function box(w,h,d,color,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.Box
 function paperSprite(draw,w,h){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');draw(ctx);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(w,h,1);sprite.castShadow=true;return sprite;}
 function drawHero(ctx,pose='idle',frame=0){
   ctx.save();const walking=pose==='walk',swing=walking?Math.sin(frame*Math.PI/2):0;
-  if(pose==='idle')ctx.translate(0,Math.sin(frame*Math.PI)*1.5);
+  if(pose==='idle')ctx.translate(0,frame===0?0:2);
   const dark='#604737',coat='#327b83';
   ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,58,11,0,0,Math.PI*2);ctx.fill();
   function stroke(p,c,w){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=dark;ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
