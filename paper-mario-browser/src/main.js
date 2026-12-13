@@ -17,40 +17,91 @@ const paper=(color)=>new THREE.MeshStandardMaterial({color,roughness:1,side:THRE
 function box(w,h,d,color,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
 function paperSprite(draw,w,h){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');draw(ctx);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(w,h,1);sprite.castShadow=true;return sprite;}
 function drawHero(ctx,pose='idle',frame=0){
-  // Profil latéral : le héros regarde vers la droite, comme dans un RPG papier.
+  // Animation latérale dessinée comme un petit pantin de papier :
+  // les mains restent attachées aux bras et les chaussures aux jambes.
   ctx.save();
-  const walking=pose==='walk',swing=walking?Math.sin(frame*Math.PI/2):0;
-  if(pose==='idle')ctx.translate(0,frame===0?0:1.5);
+  const walking=pose==='walk';
+  const phase=walking?(frame/6)*Math.PI*2:0;
+  const stride=walking?Math.sin(phase):0;
+  const lift=walking?Math.max(0,Math.cos(phase))*.10:0;
+  const breathe=pose==='idle'?(frame===0?0:1.5):0;
+  ctx.translate(0,breathe);
   const ink='#604737',skin='#f1c99b',coat='#327b83';
-  ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,49,10,0,0,Math.PI*2);ctx.fill();
-  function stroke(p,c,w){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
-  // Jambes décalées en profondeur, avec alternance pendant la marche.
-  stroke([[112,218],[108-swing*9,245],[101-swing*14,269]],'#6b5140',13);
-  stroke([[139,218],[143+swing*9,245],[151+swing*14,269]],'#80614a',12);
-  ctx.fillStyle='#49372e';ctx.beginPath();ctx.ellipse(96-swing*14,272,18,8,-.08,0,Math.PI*2);ctx.ellipse(157+swing*14,272,17,8,.08,0,Math.PI*2);ctx.fill();
-  // Bras visibles en silhouette latérale.
-  stroke([[105,171],[91+swing*10,198],[99+swing*10,219]],'#e8b65f',11);
-  stroke([[145,174],[161-swing*10,198],[155-swing*10,218]],'#dca653',10);
-  // Veste de trois-quarts, plus étroite que la vue de face.
-  ctx.fillStyle=coat;ctx.strokeStyle='#244e56';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(103,158);ctx.quadraticCurveTo(132,146,153,163);ctx.lineTo(158,225);ctx.quadraticCurveTo(129,241,99,226);ctx.closePath();ctx.fill();ctx.stroke();
+  const strokePath=(points,color,width)=>{
+    ctx.beginPath();
+    ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=ink;ctx.lineWidth=width+4;ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  };
+  const joint=(x,y,r,color)=>{
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=ink;ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,r-2,0,Math.PI*2);
+    ctx.fillStyle=color;ctx.fill();
+  };
+  const shoe=(x,y,angle,color)=>{
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(0,0,18,8,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(1,-2,15,5.5,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  };
+  // Ombre dessinée au sol, discrète ; elle ne remplace pas l'ombre 3D.
+  // Jambes : les deux chaînes hanche-genou-cheville restent continues.
+  const rearHip=[116,218],frontHip=[139,218];
+  const rearKnee=[111-stride*11,242+lift*5],frontKnee=[144+stride*11,242-lift*5];
+  const rearAnkle=[105-stride*17,267-lift*12],frontAnkle=[151+stride*17,267+lift*12];
+  strokePath([rearHip,rearKnee,rearAnkle],'#705442',12);
+  joint(rearKnee[0],rearKnee[1],7,'#705442');
+  strokePath([frontHip,frontKnee,frontAnkle],'#80614a',13);
+  joint(frontKnee[0],frontKnee[1],7,'#80614a');
+  shoe(rearAnkle[0]-5,rearAnkle[1]+4,Math.atan2(rearAnkle[1]-rearKnee[1],rearAnkle[0]-rearKnee[0])*.25,'#574034');
+  shoe(frontAnkle[0]+5,frontAnkle[1]+4,Math.atan2(frontAnkle[1]-frontKnee[1],frontAnkle[0]-frontKnee[0])*.25,'#49372e');
+  // Bras synchronisés avec les jambes opposées ; les mains terminent chaque bras.
+  const armSwing=walking?-stride:0;
+  const backShoulder=[108,174],frontShoulder=[147,174];
+  let backElbow,backHand,frontElbow,frontHand;
+  if(pose==='jump'){
+    backElbow=[91,150];backHand=[82,132];
+    frontElbow=[164,150];frontHand=[177,130];
+  }else{
+    backElbow=[96+armSwing*13,195+Math.abs(armSwing)*3];
+    backHand=[103+armSwing*19,215+Math.abs(armSwing)*2];
+    frontElbow=[158-armSwing*13,195+Math.abs(armSwing)*3];
+    frontHand=[151-armSwing*19,215+Math.abs(armSwing)*2];
+  }
+  strokePath([backShoulder,backElbow,backHand],'#dba95b',9);
+  joint(backElbow[0],backElbow[1],6,'#efc18d');
+  joint(backHand[0],backHand[1],6,skin);
+  // Torse et veste : le buste passe devant les attaches des membres.
+  ctx.fillStyle=coat;ctx.strokeStyle='#244e56';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(103,158);ctx.quadraticCurveTo(132,146,153,163);
+  ctx.lineTo(158,225);ctx.quadraticCurveTo(129,241,99,226);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='#e7c77d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(130,168);ctx.lineTo(130,225);ctx.stroke();
-  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(96,164);ctx.quadraticCurveTo(128,151,157,166);ctx.lineTo(147,187);ctx.lineTo(125,179);ctx.lineTo(104,190);ctx.closePath();ctx.fill();ctx.stroke();
-  // Écharpe qui retombe derrière le personnage.
-  ctx.fillStyle='#e8b65f';ctx.beginPath();ctx.moveTo(105,177);ctx.lineTo(82,211);ctx.lineTo(96,229);ctx.lineTo(119,188);ctx.closePath();ctx.fill();ctx.stroke();
-  // Cheveux à l'arrière du crâne.
-  ctx.fillStyle='#5a4438';ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(91,119);ctx.quadraticCurveTo(76,67,119,57);ctx.quadraticCurveTo(164,45,177,91);ctx.lineTo(158,105);ctx.lineTo(130,91);ctx.lineTo(109,111);ctx.closePath();ctx.fill();ctx.stroke();
-  // Visage de profil : front, nez proéminent et menton tournés vers la droite.
+  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(96,164);ctx.quadraticCurveTo(128,151,157,166);
+  ctx.lineTo(147,187);ctx.lineTo(125,179);ctx.lineTo(104,190);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(105,177);ctx.lineTo(82,211);ctx.lineTo(96,229);ctx.lineTo(119,188);ctx.closePath();ctx.fill();ctx.stroke();
+  // Bras avant : même articulation, légèrement décalée pour la lecture du profil.
+  strokePath([frontShoulder,frontElbow,frontHand],'#e8b65f',10);
+  joint(frontElbow[0],frontElbow[1],6,'#f1c99b');
+  joint(frontHand[0],frontHand[1],6,skin);
+  // Cheveux arrière, visage et nez tournés vers la droite.
+  ctx.fillStyle='#5a4438';ctx.strokeStyle=ink;ctx.lineWidth=6;
+  ctx.beginPath();ctx.moveTo(91,119);ctx.quadraticCurveTo(76,67,119,57);
+  ctx.quadraticCurveTo(164,45,177,91);ctx.lineTo(158,105);ctx.lineTo(130,91);
+  ctx.lineTo(109,111);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle=skin;ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.beginPath();
   ctx.moveTo(111,82);ctx.quadraticCurveTo(151,65,166,96);ctx.quadraticCurveTo(173,107,174,124);
   ctx.quadraticCurveTo(190,135,181,143);ctx.quadraticCurveTo(176,148,166,146);
   ctx.quadraticCurveTo(163,169,143,174);ctx.quadraticCurveTo(117,174,105,151);
   ctx.quadraticCurveTo(93,125,111,82);ctx.closePath();ctx.fill();ctx.stroke();
-  // Une seule pupille visible, orientée vers l'avant.
   ctx.fillStyle='#3c342f';ctx.beginPath();ctx.ellipse(155,119,5,8,.12,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#a96854';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(158,155);ctx.quadraticCurveTo(168,160,174,153);ctx.stroke();
-  // Petite mèche caractéristique sur le front.
-  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.moveTo(127,75);ctx.quadraticCurveTo(151,67,168,91);ctx.lineTo(150,88);ctx.lineTo(137,101);ctx.lineTo(124,91);ctx.closePath();ctx.fill();
-  if(pose==='jump'){stroke([[108,174],[87,143]],'#e8b65f',9);stroke([[148,174],[173,143]],'#dca653',9);}
+  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.moveTo(127,75);ctx.quadraticCurveTo(151,67,168,91);
+  ctx.lineTo(150,88);ctx.lineTo(137,101);ctx.lineTo(124,91);ctx.closePath();ctx.fill();
   ctx.restore();
 }
 function drawVillager(ctx){
@@ -78,7 +129,7 @@ for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1]
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
 function heroTexture(pose,frame){const c=document.createElement('canvas');c.width=256;c.height=320;drawHero(c.getContext('2d'),pose,frame);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-const heroAnimations={idle:[heroTexture('idle',0),heroTexture('idle',1)],walk:[0,1,2,3].map(i=>heroTexture('walk',i)),jump:[heroTexture('jump',0)]};
+const heroAnimations={idle:[heroTexture('idle',0),heroTexture('idle',1)],walk:[0,1,2,3,4,5].map(i=>heroTexture('walk',i)),jump:[heroTexture('jump',0)]};
 const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.15,2.7,1);hero.position.set(0,1.36,5);scene.add(hero);
 const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
 const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:'#4c493b',transparent:true,opacity:.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.set(0,.14,5);scene.add(heroShadow);
@@ -105,7 +156,7 @@ const clock=new THREE.Clock();let walk=0,encountered=false,jumpVelocity=0,jumpin
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(mode==='explore'){let x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'));let z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'));const l=Math.hypot(x,z)||1;x/=l;z/=l;const moving=Math.hypot(x,z)>.01;hero.position.x=THREE.MathUtils.clamp(hero.position.x+x*4.2*dt,-10,10);hero.position.z=THREE.MathUtils.clamp(hero.position.z+z*4.2*dt,-12,12);if(jumping){jumpVelocity-=16*dt;hero.position.y+=jumpVelocity*dt;if(hero.position.y<=1.36){hero.position.y=1.36;jumping=false;jumpVelocity=0;}}
  const anim=jumping?'jump':(moving?'walk':'idle');animClock+=dt;if(anim!==lastAnim){lastAnim=anim;lastFrame=-1;animClock=0;}
- const frames=heroAnimations[anim];const frame=anim==='walk'?Math.floor(animClock/.13)%frames.length:(anim==='idle'?Math.floor(animClock/1.1)%frames.length:0);
+ const frames=heroAnimations[anim];const frame=anim==='walk'?Math.floor(animClock/.105)%frames.length:(anim==='idle'?Math.floor(animClock/1.1)%frames.length:0);
  if(frame!==lastFrame){hero.material.map=frames[frame];hero.material.needsUpdate=true;lastFrame=frame;}
  if(moving){walk+=dt*12;hero.material.rotation=-x*.035;hero.scale.x=x<-.05?-2.15:2.15;}else{hero.material.rotation=0;}
  heroShadow.position.x=hero.position.x;heroShadow.position.z=hero.position.z;heroShadow.scale.setScalar(THREE.MathUtils.clamp(1-(hero.position.y-1.36)*.12,.68,1));
