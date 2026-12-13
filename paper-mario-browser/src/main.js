@@ -40,38 +40,35 @@ for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10
 for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
-const blankCanvas=document.createElement('canvas');blankCanvas.width=2;blankCanvas.height=2;
-const blankTexture=new THREE.CanvasTexture(blankCanvas);
-const heroAnimations={idle:[blankTexture],walk:[blankTexture,blankTexture,blankTexture,blankTexture],jump:[blankTexture]};
+const heroAnimations={idle:[],walk:[],jump:[]};
 async function loadMarioAtlas(){
   try{
-    const response=await fetch(import.meta.env.BASE_URL+'assets/mario-poses.b64');
-    if(!response.ok)throw new Error('Spritesheet introuvable');
+    const response=await fetch(import.meta.env.BASE_URL+'assets/mario-walk.png.b64');
+    if(!response.ok)throw new Error('Sprites assemblés introuvables');
     const encoded=(await response.text()).trim();
     const binary=atob(encoded),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+    const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
     const image=new Image();
     image.onload=()=>{
-      console.info('Sprites Mario chargés :',image.naturalWidth,image.naturalHeight);
-      if(image.naturalWidth<288||image.naturalHeight<96){console.error('Dimensions inattendues du spritesheet Mario');return;}
       const makeFrame=(index)=>{
-        const canvas=document.createElement('canvas');canvas.width=72;canvas.height=96;
+        const canvas=document.createElement('canvas');canvas.width=96;canvas.height=122;
         const ctx=canvas.getContext('2d');
-        ctx.drawImage(image,index*72,0,72,96,0,0,72,96);
+        ctx.drawImage(image,index*96,0,96,122,0,0,96,122);
         const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
         return texture;
       };
       const frames=[0,1,2,3].map(makeFrame);
       heroAnimations.idle=[frames[0]];
-      heroAnimations.walk=[frames[0],frames[1],frames[2],frames[3]];
+      heroAnimations.walk=frames;
       heroAnimations.jump=[frames[2]];
       hero.material.map=frames[0];hero.material.needsUpdate=true;
       URL.revokeObjectURL(url);
+      console.info('Mario assemblé : 4 poses chargées.');
     };
-    image.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Impossible de décoder le spritesheet');};
+    image.onerror=()=>{URL.revokeObjectURL(url);console.error('Image de sprites Mario illisible.');};
     image.src=url;
-  }catch(error){console.error('Chargement du spritesheet Mario impossible :',error);}
+  }catch(error){console.error('Chargement des sprites Mario impossible :',error);}
 }
 const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.0,2.67,1);hero.position.set(0,1.36,5);scene.add(hero);loadMarioAtlas();
 const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
