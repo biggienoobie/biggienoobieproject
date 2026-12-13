@@ -16,94 +16,6 @@ const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness})
 const paper=(color)=>new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});
 function box(w,h,d,color,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
 function paperSprite(draw,w,h){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');draw(ctx);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(w,h,1);sprite.castShadow=true;return sprite;}
-function drawHero(ctx,pose='idle',frame=0){
-  // Animation latérale dessinée comme un petit pantin de papier :
-  // les mains restent attachées aux bras et les chaussures aux jambes.
-  ctx.save();
-  const walking=pose==='walk';
-  const phase=walking?(frame/6)*Math.PI*2:0;
-  const stride=walking?Math.sin(phase):0;
-  const lift=walking?Math.max(0,Math.cos(phase))*.10:0;
-  const breathe=pose==='idle'?(frame===0?0:1.5):0;
-  ctx.translate(0,breathe);
-  const ink='#604737',skin='#f1c99b',coat='#327b83';
-  const strokePath=(points,color,width)=>{
-    ctx.beginPath();
-    ctx.moveTo(points[0][0],points[0][1]);
-    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
-    ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.strokeStyle=ink;ctx.lineWidth=width+4;ctx.stroke();
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-  };
-  const joint=(x,y,r,color)=>{
-    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle=ink;ctx.fill();
-    ctx.beginPath();ctx.arc(x,y,r-2,0,Math.PI*2);
-    ctx.fillStyle=color;ctx.fill();
-  };
-  const shoe=(x,y,angle,color)=>{
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(0,0,18,8,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(1,-2,15,5.5,0,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-  };
-  // Ombre dessinée au sol, discrète ; elle ne remplace pas l'ombre 3D.
-  // Jambes : les deux chaînes hanche-genou-cheville restent continues.
-  const rearHip=[116,218],frontHip=[139,218];
-  const rearKnee=[111-stride*11,242+lift*5],frontKnee=[144+stride*11,242-lift*5];
-  const rearAnkle=[105-stride*17,267-lift*12],frontAnkle=[151+stride*17,267+lift*12];
-  strokePath([rearHip,rearKnee,rearAnkle],'#705442',12);
-  joint(rearKnee[0],rearKnee[1],7,'#705442');
-  strokePath([frontHip,frontKnee,frontAnkle],'#80614a',13);
-  joint(frontKnee[0],frontKnee[1],7,'#80614a');
-  shoe(rearAnkle[0]-5,rearAnkle[1]+4,Math.atan2(rearAnkle[1]-rearKnee[1],rearAnkle[0]-rearKnee[0])*.25,'#574034');
-  shoe(frontAnkle[0]+5,frontAnkle[1]+4,Math.atan2(frontAnkle[1]-frontKnee[1],frontAnkle[0]-frontKnee[0])*.25,'#49372e');
-  // Bras synchronisés avec les jambes opposées ; les mains terminent chaque bras.
-  const armSwing=walking?-stride:0;
-  const backShoulder=[108,174],frontShoulder=[147,174];
-  let backElbow,backHand,frontElbow,frontHand;
-  if(pose==='jump'){
-    backElbow=[91,150];backHand=[82,132];
-    frontElbow=[164,150];frontHand=[177,130];
-  }else{
-    backElbow=[96+armSwing*13,195+Math.abs(armSwing)*3];
-    backHand=[103+armSwing*19,215+Math.abs(armSwing)*2];
-    frontElbow=[158-armSwing*13,195+Math.abs(armSwing)*3];
-    frontHand=[151-armSwing*19,215+Math.abs(armSwing)*2];
-  }
-  strokePath([backShoulder,backElbow,backHand],'#dba95b',9);
-  joint(backElbow[0],backElbow[1],6,'#efc18d');
-  joint(backHand[0],backHand[1],6,skin);
-  // Torse et veste : le buste passe devant les attaches des membres.
-  ctx.fillStyle=coat;ctx.strokeStyle='#244e56';ctx.lineWidth=7;
-  ctx.beginPath();ctx.moveTo(103,158);ctx.quadraticCurveTo(132,146,153,163);
-  ctx.lineTo(158,225);ctx.quadraticCurveTo(129,241,99,226);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#e7c77d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(130,168);ctx.lineTo(130,225);ctx.stroke();
-  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=5;
-  ctx.beginPath();ctx.moveTo(96,164);ctx.quadraticCurveTo(128,151,157,166);
-  ctx.lineTo(147,187);ctx.lineTo(125,179);ctx.lineTo(104,190);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#e8b65f';ctx.strokeStyle=ink;ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(105,177);ctx.lineTo(82,211);ctx.lineTo(96,229);ctx.lineTo(119,188);ctx.closePath();ctx.fill();ctx.stroke();
-  // Bras avant : même articulation, légèrement décalée pour la lecture du profil.
-  strokePath([frontShoulder,frontElbow,frontHand],'#e8b65f',10);
-  joint(frontElbow[0],frontElbow[1],6,'#f1c99b');
-  joint(frontHand[0],frontHand[1],6,skin);
-  // Cheveux arrière, visage et nez tournés vers la droite.
-  ctx.fillStyle='#5a4438';ctx.strokeStyle=ink;ctx.lineWidth=6;
-  ctx.beginPath();ctx.moveTo(91,119);ctx.quadraticCurveTo(76,67,119,57);
-  ctx.quadraticCurveTo(164,45,177,91);ctx.lineTo(158,105);ctx.lineTo(130,91);
-  ctx.lineTo(109,111);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle=skin;ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.beginPath();
-  ctx.moveTo(111,82);ctx.quadraticCurveTo(151,65,166,96);ctx.quadraticCurveTo(173,107,174,124);
-  ctx.quadraticCurveTo(190,135,181,143);ctx.quadraticCurveTo(176,148,166,146);
-  ctx.quadraticCurveTo(163,169,143,174);ctx.quadraticCurveTo(117,174,105,151);
-  ctx.quadraticCurveTo(93,125,111,82);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#3c342f';ctx.beginPath();ctx.ellipse(155,119,5,8,.12,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#a96854';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(158,155);ctx.quadraticCurveTo(168,160,174,153);ctx.stroke();
-  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.moveTo(127,75);ctx.quadraticCurveTo(151,67,168,91);
-  ctx.lineTo(150,88);ctx.lineTo(137,101);ctx.lineTo(124,91);ctx.closePath();ctx.fill();
-  ctx.restore();
-}
 function drawVillager(ctx){
   ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,60,11,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#8c6954';ctx.beginPath();ctx.ellipse(128,252,55,34,0,0,Math.PI*2);ctx.fill();
@@ -128,9 +40,38 @@ for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10
 for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
-function heroTexture(pose,frame){const c=document.createElement('canvas');c.width=256;c.height=320;drawHero(c.getContext('2d'),pose,frame);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-const heroAnimations={idle:[heroTexture('idle',0),heroTexture('idle',1)],walk:[0,1,2,3,4,5].map(i=>heroTexture('walk',i)),jump:[heroTexture('jump',0)]};
-const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.15,2.7,1);hero.position.set(0,1.36,5);scene.add(hero);
+const blankCanvas=document.createElement('canvas');blankCanvas.width=2;blankCanvas.height=2;
+const blankTexture=new THREE.CanvasTexture(blankCanvas);
+const heroAnimations={idle:[blankTexture],walk:[blankTexture,blankTexture,blankTexture,blankTexture],jump:[blankTexture]};
+async function loadMarioAtlas(){
+  try{
+    const response=await fetch(import.meta.env.BASE_URL+'assets/mario-poses.b64');
+    if(!response.ok)throw new Error('Spritesheet introuvable');
+    const encoded=(await response.text()).trim();
+    const binary=atob(encoded),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+    const image=new Image();
+    image.onload=()=>{
+      const makeFrame=(index)=>{
+        const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(image,index*160,0,160,160,0,0,160,160);
+        const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
+        return texture;
+      };
+      const frames=[0,1,2,3].map(makeFrame);
+      heroAnimations.idle=[frames[0]];
+      heroAnimations.walk=[frames[0],frames[1],frames[2],frames[3]];
+      heroAnimations.jump=[frames[2]];
+      hero.material.map=frames[0];hero.material.needsUpdate=true;
+      URL.revokeObjectURL(url);
+    };
+    image.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Impossible de décoder le spritesheet');};
+    image.src=url;
+  }catch(error){console.error('Chargement du spritesheet Mario impossible :',error);}
+}
+const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.15,2.7,1);hero.position.set(0,1.36,5);scene.add(hero);loadMarioAtlas();
 const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
 const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:'#4c493b',transparent:true,opacity:.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.set(0,.14,5);scene.add(heroShadow);
 const sign=new THREE.Group();box(.16,1.3,.16,'#80583e',0,.65,-2,sign);box(1.5,.65,.16,'#f0d9a8',0,1.25,-2,sign);scene.add(sign);
