@@ -1,0 +1,8 @@
+import * as THREE from 'three';
+export function createWorld(scene){const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1}),grass=mat(0x79b95b),earth=mat(0x9a7049),path=mat(0xd8bd83),trunk=mat(0x79502f),leaves=mat(0x3f914b);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(22,.6,22),grass);ground.position.y=-.32;ground.receiveShadow=true;scene.add(ground);
+const dirt=new THREE.Mesh(new THREE.BoxGeometry(22.1,.35,22.1),earth);dirt.position.y=-.72;scene.add(dirt);
+const trail=new THREE.Mesh(new THREE.BoxGeometry(3.2,.035,13),path);trail.position.set(0,.005,-1.2);scene.add(trail);
+for(const [x,z,s] of [[-7,-6,1],[7,-5,1.15],[-7,5,.9],[7,6,1.1],[-5,1,.75],[5,2,.8]]){const tree=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,1.35,6),trunk),crown=new THREE.Mesh(new THREE.DodecahedronGeometry(.9,0),leaves);stem.position.y=.65;stem.castShadow=true;crown.position.y=1.65;crown.scale.set(1,1.15,1);crown.castShadow=true;tree.add(stem,crown);tree.position.set(x,0,z);tree.scale.setScalar(s);scene.add(tree);}
+const marker=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.7,8),earth),flag=new THREE.Mesh(new THREE.BoxGeometry(.85,.48,.08),mat(0xf1d34d));pole.position.y=.85;flag.position.set(.42,1.42,0);marker.add(pole,flag);marker.position.set(0,0,-6);marker.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(marker);
+return{checkpoint:new THREE.Vector3(0,0,-6)};}
