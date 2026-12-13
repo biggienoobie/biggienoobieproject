@@ -40,7 +40,9 @@ for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10
 for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
-const heroAnimations={idle:[],walk:[],jump:[]};
+const blankCanvas=document.createElement('canvas');blankCanvas.width=2;blankCanvas.height=2;
+const blankTexture=new THREE.CanvasTexture(blankCanvas);
+const heroAnimations={idle:[blankTexture],walk:[blankTexture],jump:[blankTexture]};
 async function loadMarioAtlas(){
   try{
     const response=await fetch(import.meta.env.BASE_URL+'assets/mario-walk.png.b64');
