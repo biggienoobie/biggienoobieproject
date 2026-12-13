@@ -1,23 +1,88 @@
 import * as THREE from 'three';
-import { createInput } from './engine/input.js';
-import { createMario } from './characters/mario.js';
-import { createWorld } from './world/map.js';
 import './styles/game.css';
 
-const root=document.querySelector('#game'), scene=new THREE.Scene();
-scene.background=new THREE.Color('#8fd3ff'); scene.fog=new THREE.Fog('#8fd3ff',24,58);
-const camera=new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,7.5,12);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x63805b,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(-5,12,8); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
-const world=createWorld(scene), player=createMario(); scene.add(player.group);
-const input=createInput(), clock=new THREE.Clock(), message=document.querySelector('#message'); let timer=0;
-function resize(){const w=root.clientWidth,h=root.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
-window.addEventListener('resize',resize); resize();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),move=input.getMove();player.update(dt,move,input.consumeJump());
-const target=new THREE.Vector3(player.group.position.x,1.1,player.group.position.z),desired=new THREE.Vector3(target.x,target.y+6.4,target.z+10.5);
-camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
-if(world.checkpoint&&player.group.position.distanceTo(world.checkpoint)<1.2){message.textContent='Point de repère découvert !';timer=2;}
-if(timer>0)timer-=dt;else message.textContent='Explore le petit monde !';renderer.render(scene,camera);}
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#b9dce0');
+scene.fog=new THREE.Fog('#b9dce0',22,42);
+const camera=new THREE.OrthographicCamera(-10,10,7.2,-7.2,.1,100);
+camera.position.set(0,10,17);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(root.clientWidth,root.clientHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff4d8,0x829c83,2.1));
+const sun=new THREE.DirectionalLight(0xfff2d5,2.2);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const paper=(color)=>new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});
+function box(w,h,d,color,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
+function paperSprite(draw,w,h){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');draw(ctx);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(w,h,1);sprite.castShadow=true;return sprite;}
+function drawHero(ctx){
+  ctx.save();ctx.translate(0,0);
+  ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,62,12,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#5a4438';ctx.beginPath();ctx.ellipse(128,257,55,26,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8b65f';ctx.beginPath();ctx.ellipse(128,240,54,30,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f0c77d';ctx.beginPath();ctx.moveTo(81,239);ctx.lineTo(91,126);ctx.quadraticCurveTo(128,96,165,126);ctx.lineTo(175,239);ctx.closePath();ctx.fill();ctx.strokeStyle='#654c39';ctx.lineWidth=7;ctx.stroke();
+  ctx.fillStyle='#f1c99b';ctx.beginPath();ctx.ellipse(128,125,48,54,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#3c342f';ctx.beginPath();ctx.ellipse(110,133,5,9,0,0,Math.PI*2);ctx.ellipse(146,133,5,9,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a96854';ctx.lineWidth=4;ctx.beginPath();ctx.arc(128,151,12,.2,Math.PI-.2);ctx.stroke();
+  ctx.fillStyle='#327b83';ctx.beginPath();ctx.moveTo(80,177);ctx.lineTo(176,177);ctx.lineTo(166,213);ctx.lineTo(128,196);ctx.lineTo(91,213);ctx.closePath();ctx.fill();ctx.strokeStyle='#244e56';ctx.lineWidth=5;ctx.stroke();
+  ctx.fillStyle='#327b83';ctx.beginPath();ctx.moveTo(148,185);ctx.lineTo(190,205);ctx.lineTo(169,225);ctx.lineTo(141,205);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#6b5140';ctx.fillRect(82,222,40,52);ctx.fillRect(134,222,40,52);ctx.strokeStyle='#49372e';ctx.lineWidth=6;ctx.strokeRect(82,222,40,52);ctx.strokeRect(134,222,40,52);
+  ctx.restore();
+}
+function drawVillager(ctx){
+  ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(128,292,60,11,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#8c6954';ctx.beginPath();ctx.ellipse(128,252,55,34,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d9a1a0';ctx.beginPath();ctx.arc(128,132,62,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#745044';ctx.lineWidth=7;ctx.stroke();
+  ctx.fillStyle='#f1c9a4';ctx.beginPath();ctx.arc(128,145,42,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#45362e';ctx.beginPath();ctx.arc(113,145,5,0,Math.PI*2);ctx.arc(143,145,5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#9b5b54';ctx.lineWidth=4;ctx.beginPath();ctx.arc(128,158,10,.2,Math.PI-.2);ctx.stroke();
+  ctx.fillStyle='#e9d6ad';ctx.fillRect(92,205,72,76);ctx.strokeStyle='#745044';ctx.lineWidth=6;ctx.strokeRect(92,205,72,76);
+  ctx.fillStyle='#c45d4d';ctx.beginPath();ctx.moveTo(93,211);ctx.lineTo(164,211);ctx.lineTo(153,234);ctx.lineTo(128,224);ctx.lineTo(103,234);ctx.closePath();ctx.fill();
+}
+function tree(x,z,s=1){
+ const g=new THREE.Group();box(.35,1.5,.35,'#9b6946',0,.75,0,g);
+ for(let i=0;i<3;i++){const leaf=new THREE.Mesh(new THREE.CircleGeometry(1.05-i*.13,7),paper(i===1?'#79a86c':'#91bd79'));leaf.position.set((i-1)*.34,1.85+i*.35,.05+i*.02);leaf.scale.set(1.05,.86,1);leaf.rotation.z=(i-1)*-.18;g.add(leaf);const edge=new THREE.Mesh(new THREE.CircleGeometry(1.05-i*.13,7),paper('#547e58'));edge.position.set((i-1)*.34,1.82+i*.35,-.02);edge.scale.set(1.05,.86,1);g.add(edge);}
+ g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+}
+function flower(x,z,color){const g=new THREE.Group();box(.07,.55,.07,'#4e8d5b',0,.27,0,g);const bloom=new THREE.Mesh(new THREE.CircleGeometry(.23,8),paper(color));bloom.position.y=.62;g.add(bloom);g.position.set(x,0,z);scene.add(g);}
+const ground=box(30,.45,30,'#d7c18e',0,-.28,0);ground.receiveShadow=true;
+box(30,.18,30,'#8e684d',0,-.57,0);
+const meadow=box(28,.08,27,'#91b978',0,-.01,-.1);
+const path=box(4,.12,22,'#d9bd8d',0,.055,-1.7);path.rotation.y=.03;
+for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10+i*2.7);peb.rotation.y=.4;}
+for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
+for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
+const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
+const hero=paperSprite(drawHero,2.15,2.7);hero.position.set(0,1.36,5);scene.add(hero);
+const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
+const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:'#4c493b',transparent:true,opacity:.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.set(0,.14,5);scene.add(heroShadow);
+const sign=new THREE.Group();box(.16,1.3,.16,'#80583e',0,.65,-2,sign);box(1.5,.65,.16,'#f0d9a8',0,1.25,-2,sign);scene.add(sign);
+const signCanvas=document.createElement('canvas');signCanvas.width=256;signCanvas.height=128;const sc=signCanvas.getContext('2d');sc.fillStyle='#6b4c37';sc.font='bold 27px sans-serif';sc.textAlign='center';sc.fillText('VILLAGE',128,55);sc.fillText('DES PAGES',128,88);const signTex=new THREE.CanvasTexture(signCanvas);const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.58),new THREE.MeshBasicMaterial({map:signTex,transparent:true}));signFace.position.set(0,1.26,-1.9);scene.add(signFace);
+
+const ui={dialogue:document.querySelector('#dialogue'),speaker:document.querySelector('#speaker'),text:document.querySelector('#dialogue-text'),battle:document.querySelector('#battle'),toast:document.querySelector('#toast')};
+const keys=new Set();let mode='explore',dialogueIndex=0,enemyHp=3,heroHp=5,toastTimer=0,attackReady=false,guarding=false;
+const lines=[['Lila, relieuse','Oh ! Un nouveau visage au village. Bienvenue dans le Village des Pages !'],['Lila, relieuse','Les chemins changent parfois quand les histoires sont oubliées. Garde les yeux ouverts…'],['Lila, relieuse','Au nord, près de la vieille arche, quelque chose gribouille les pages. Tu devrais regarder.']];
+function showDialogue(){mode='dialogue';dialogueIndex=0;ui.dialogue.classList.remove('hidden');ui.battle.classList.add('hidden');setLine();}
+function setLine(){ui.speaker.textContent=lines[dialogueIndex][0];ui.text.textContent=lines[dialogueIndex][1];}
+function closeDialogue(){ui.dialogue.classList.add('hidden');mode='explore';}
+function toast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');toastTimer=2.2;}
+function startBattle(){mode='battle';enemyHp=3;ui.battle.classList.remove('hidden');ui.dialogue.classList.add('hidden');updateBattle('Un Gribouilleur bloque le chemin !');}
+function updateBattle(t){document.querySelector('#battle-message').textContent=t;document.querySelector('#enemy-hp').textContent='ÉNERGIE　'+'♥ '.repeat(enemyHp).trim();}
+function endBattle(win){mode='explore';ui.battle.classList.add('hidden');if(win)toast('Victoire ! Le chemin est de nouveau libre.');else{hero.position.set(0,1.36,5);heroHp=5;toast('Tu reprends ton souffle au village.');}}
+function attack(){if(mode!=='battle')return;enemyHp--;updateBattle(enemyHp>0?'Belle attaque ! Le Gribouilleur vacille.':'Le Gribouilleur s’efface dans un nuage de papier !');if(enemyHp<=0)setTimeout(()=>endBattle(true),850);else setTimeout(()=>{if(!guarding){heroHp--;toast('Le Gribouilleur contre-attaque !');if(heroHp<=0){setTimeout(()=>endBattle(false),600);return;}}else toast('Bonne défense !');guarding=false;},500);}
+document.querySelector('#attack').addEventListener('click',attack);document.querySelector('#guard').addEventListener('click',()=>{if(mode==='battle'){guarding=true;updateBattle('Tu te mets en garde. Espace pour riposter !');}});
+window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!keys.has(e.code)){if(mode==='dialogue'&&e.code==='Space'){dialogueIndex++;if(dialogueIndex>=lines.length)closeDialogue();else setLine();}else if(mode==='battle'&&e.code==='Space'){attack();}else if(mode==='explore'&&e.code==='Space'&&hero.position.distanceTo(villager.position)<3.1){showDialogue();}}keys.add(e.code);});
+window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
+function resize(){const w=root.clientWidth,h=root.clientHeight;const aspect=w/h;camera.left=-7.2*aspect/1.44;camera.right=7.2*aspect/1.44;camera.top=7.2;camera.bottom=-7.2;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+window.addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();let walk=0,encountered=false;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(mode==='explore'){let x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'));let z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'));const l=Math.hypot(x,z)||1;x/=l;z/=l;const moving=Math.hypot(x,z)>.01;hero.position.x=THREE.MathUtils.clamp(hero.position.x+x*4.2*dt,-10,10);hero.position.z=THREE.MathUtils.clamp(hero.position.z+z*4.2*dt,-12,12);if(moving){walk+=dt*12;hero.position.y=1.36+Math.abs(Math.sin(walk))*.09;hero.material.rotation=-x*.09;}else{hero.position.y=1.36;hero.material.rotation=0;}heroShadow.position.x=hero.position.x;heroShadow.position.z=hero.position.z;
+ if(!encountered&&hero.position.z<-7.3&&Math.abs(hero.position.x)<2.5){encountered=true;startBattle();}
+ }
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.add('hidden');}
+ const target=new THREE.Vector3(hero.position.x*.22,0,hero.position.z*.18);camera.position.x=THREE.MathUtils.lerp(camera.position.x,target.x,.035);camera.position.z=THREE.MathUtils.lerp(camera.position.z,17+hero.position.z*.12,.035);camera.lookAt(target.x,0,target.z);
+ renderer.render(scene,camera);
+}
 animate();
