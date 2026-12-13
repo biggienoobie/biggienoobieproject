@@ -53,10 +53,12 @@ async function loadMarioAtlas(){
     const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
     const image=new Image();
     image.onload=()=>{
+      console.info('Sprites Mario chargés :',image.naturalWidth,image.naturalHeight);
+      if(image.naturalWidth<288||image.naturalHeight<96){console.error('Dimensions inattendues du spritesheet Mario');return;}
       const makeFrame=(index)=>{
-        const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
+        const canvas=document.createElement('canvas');canvas.width=72;canvas.height=96;
         const ctx=canvas.getContext('2d');
-        ctx.drawImage(image,index*160,0,160,160,0,0,160,160);
+        ctx.drawImage(image,index*72,0,72,96,0,0,72,96);
         const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
         return texture;
       };
@@ -71,7 +73,7 @@ async function loadMarioAtlas(){
     image.src=url;
   }catch(error){console.error('Chargement du spritesheet Mario impossible :',error);}
 }
-const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.15,2.7,1);hero.position.set(0,1.36,5);scene.add(hero);loadMarioAtlas();
+const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.0,2.67,1);hero.position.set(0,1.36,5);scene.add(hero);loadMarioAtlas();
 const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
 const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:'#4c493b',transparent:true,opacity:.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.set(0,.14,5);scene.add(heroShadow);
 const sign=new THREE.Group();box(.16,1.3,.16,'#80583e',0,.65,-2,sign);box(1.5,.65,.16,'#f0d9a8',0,1.25,-2,sign);scene.add(sign);
