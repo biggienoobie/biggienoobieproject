@@ -40,39 +40,62 @@ for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10
 for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
-const blankCanvas=document.createElement('canvas');blankCanvas.width=2;blankCanvas.height=2;
-const blankTexture=new THREE.CanvasTexture(blankCanvas);
-const heroAnimations={idle:[blankTexture],walk:[blankTexture],jump:[blankTexture]};
-async function loadMarioAtlas(){
-  try{
-    const response=await fetch(import.meta.env.BASE_URL+'assets/mario-walk.png.b64');
-    if(!response.ok)throw new Error('Sprites assemblés introuvables');
-    const encoded=(await response.text()).trim();
-    const binary=atob(encoded),bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
-    const image=new Image();
-    image.onload=()=>{
-      const makeFrame=(index)=>{
-        const canvas=document.createElement('canvas');canvas.width=96;canvas.height=122;
-        const ctx=canvas.getContext('2d');
-        ctx.drawImage(image,index*96,0,96,122,0,0,96,122);
-        const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
-        return texture;
-      };
-      const frames=[0,1,2,3].map(makeFrame);
-      heroAnimations.idle=[frames[0]];
-      heroAnimations.walk=frames;
-      heroAnimations.jump=[frames[2]];
-      hero.material.map=frames[0];hero.material.needsUpdate=true;
-      URL.revokeObjectURL(url);
-      console.info('Mario assemblé : 4 poses chargées.');
-    };
-    image.onerror=()=>{URL.revokeObjectURL(url);console.error('Image de sprites Mario illisible.');};
-    image.src=url;
-  }catch(error){console.error('Chargement des sprites Mario impossible :',error);}
+// Protagoniste 2.5D : pièces extrudées, contours et articulations indépendantes.
+const hero=new THREE.Group();
+const marioBody=new THREE.Group();hero.add(marioBody);
+const darkLine=new THREE.LineBasicMaterial({color:'#49302b'});
+function marioPiece(parent,points,color,z=.08,thickness=.055){
+ const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);
+ shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012});
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}));
+ mesh.position.z=z;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+ const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),darkLine);outline.position.copy(mesh.position);parent.add(outline);
+ return mesh;
 }
-const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:heroAnimations.idle[0],transparent:true,depthWrite:false}));hero.scale.set(2.0,2.67,1);hero.position.set(0,1.36,5);scene.add(hero);loadMarioAtlas();
+function marioOval(parent,x,y,rx,ry,color,z=.15){
+ const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+ const shape=new THREE.Shape();shape.absellipse(0,0,rx,ry,0,Math.PI*2,false,0);
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012});
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}));mesh.castShadow=true;g.add(mesh);
+ const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),darkLine);g.add(outline);
+ return g;
+}
+const legs=[],arms=[];
+for(const side of [-1,1]){
+ const leg=new THREE.Group();leg.position.set(side*.16,.53,.18);marioBody.add(leg);legs.push(leg);
+ marioOval(leg,0,-.17,.095,.31,'#245db4',0);
+ marioOval(leg,.08,-.43,.22,.115,'#75452f',.03);
+ marioOval(leg,.08,-.405,.18,.075,'#a66a42',.095);
+}
+marioPiece(marioBody,[[-.29,.48],[-.32,1.04],[-.23,1.25],[.23,1.25],[.32,1.04],[.29,.48]],'#1762b9',.18,.12);
+marioPiece(marioBody,[[-.29,1.08],[-.24,1.32],[0,1.43],[.24,1.32],[.29,1.08],[.16,.98],[0,1.05],[-.16,.98]],'#df3034',.32,.045);
+marioOval(marioBody,0,1.22,.045,.045,'#f4c84c',.4);
+for(const side of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(side*.3,1.08,.22);marioBody.add(arm);arms.push(arm);
+ marioOval(arm,side*.025,-.18,.085,.25,'#efbd91',0);
+ marioOval(arm,side*.035,-.39,.115,.105,'#f7f2e7',.08);
+}
+const head=new THREE.Group();head.position.set(-.015,1.62,.24);marioBody.add(head);
+marioOval(head,0,0,.34,.36,'#efbd91',.05);
+marioOval(head,-.16,-.16,.12,.12,'#49302b',.13);
+marioOval(head,.16,.03,.095,.14,'#fff5df',.15);
+marioOval(head,.18,.03,.03,.075,'#282321',.23);
+marioOval(head,.32,-.13,.16,.09,'#f2bd8c',.2);
+marioPiece(head,[[-.34,.12],[-.3,.39],[-.08,.52],[.18,.46],[.36,.25],[.3,.17],[.12,.29],[-.08,.25]],'#e63735',.27,.065);
+marioOval(head,-.12,.43,.24,.105,'#e63735',.34);
+marioOval(head,-.12,.47,.06,.035,'#fff0d9',.42);
+marioPiece(head,[[-.1,-.17],[.03,-.25],[.22,-.23],[.34,-.16],[.27,-.1],[.08,-.12]],'#49302b',.3,.035);
+hero.position.set(0,1.36,5);scene.add(hero);
+const marioPaperMode={active:false,set(active){this.active=active;marioBody.scale.x=active?.07:1;marioBody.scale.y=active?.9:1;marioBody.rotation.y=active?Math.PI/2:0;}};
+function animateMario(t,moving,jump){
+ const swing=moving?Math.sin(t*12)*.48:0;
+ legs[0].rotation.z=swing;legs[1].rotation.z=-swing;
+ arms[0].rotation.z=-swing*.85+(jump?-.9:0);
+ arms[1].rotation.z=swing*.85+(jump?-.9:0);
+ marioBody.position.y=moving?Math.abs(Math.sin(t*12))*.025:0;
+}
 const villager=paperSprite(drawVillager,2.05,2.6);villager.position.set(-4,1.3,-4);scene.add(villager);
 const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:'#4c493b',transparent:true,opacity:.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.set(0,.14,5);scene.add(heroShadow);
 const sign=new THREE.Group();box(.16,1.3,.16,'#80583e',0,.65,-2,sign);box(1.5,.65,.16,'#f0d9a8',0,1.25,-2,sign);scene.add(sign);
@@ -108,10 +131,8 @@ window.addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let walk=0,encountered=false,jumpVelocity=0,jumping=false,animClock=0,lastAnim='idle',lastFrame=-1;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(mode==='explore'){let x=THREE.MathUtils.clamp(Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))+touchX,-1,1);let z=THREE.MathUtils.clamp(Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))+touchZ,-1,1);const l=Math.hypot(x,z)||1;x/=l;z/=l;const moving=Math.hypot(x,z)>.01;hero.position.x=THREE.MathUtils.clamp(hero.position.x+x*4.2*dt,-10,10);hero.position.z=THREE.MathUtils.clamp(hero.position.z+z*4.2*dt,-12,12);if(jumping){jumpVelocity-=16*dt;hero.position.y+=jumpVelocity*dt;if(hero.position.y<=1.36){hero.position.y=1.36;jumping=false;jumpVelocity=0;}}
- const anim=jumping?'jump':(moving?'walk':'idle');animClock+=dt;if(anim!==lastAnim){lastAnim=anim;lastFrame=-1;animClock=0;}
- const frames=heroAnimations[anim];const frame=anim==='walk'?Math.floor(animClock/.105)%frames.length:(anim==='idle'?Math.floor(animClock/1.1)%frames.length:0);
- if(frame!==lastFrame){hero.material.map=frames[frame];hero.material.needsUpdate=true;lastFrame=frame;}
- if(moving){walk+=dt*12;hero.material.rotation=-x*.035;hero.scale.x=x<-.05?-2.15:2.15;}else{hero.material.rotation=0;}
+ animateMario(performance.now()/1000,moving,jumping);
+ if(moving){walk+=dt*12;hero.scale.x=x<-.05?-1:1;}
  heroShadow.position.x=hero.position.x;heroShadow.position.z=hero.position.z;heroShadow.scale.setScalar(THREE.MathUtils.clamp(1-(hero.position.y-1.36)*.12,.68,1));
  if(!encountered&&hero.position.z<-7.3&&Math.abs(hero.position.x)<2.5){encountered=true;startBattle();}
  }
