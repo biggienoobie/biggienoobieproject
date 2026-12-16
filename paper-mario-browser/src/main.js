@@ -83,13 +83,18 @@ marioOval(head,-.16,-.16,.12,.12,'#49302b',.13);
 marioOval(head,.16,.03,.095,.14,'#fff5df',.15);
 marioOval(head,.18,.03,.03,.075,'#282321',.23);
 marioOval(head,.32,-.13,.16,.09,'#f2bd8c',.2);
-marioPiece(head,[[-.34,.12],[-.3,.39],[-.08,.52],[.18,.46],[.36,.25],[.3,.17],[.12,.29],[-.08,.25]],'#e63735',.27,.065);
-marioOval(head,-.12,.43,.24,.105,'#e63735',.34);
-marioOval(head,-.12,.47,.06,.035,'#fff0d9',.42);
-marioPiece(head,[[-.1,-.17],[.03,-.25],[.22,-.23],[.34,-.16],[.27,-.1],[.08,-.12]],'#49302b',.3,.035);
+// Casquette rouge originale : calotte souple et visière débordante.
+marioPiece(head,[[-.36,.12],[-.33,.38],[-.2,.53],[.08,.57],[.31,.43],[.38,.22],[.25,.18],[.08,.3],[-.13,.27]],'#d92f36',.27,.075);
+marioOval(head,-.03,.47,.27,.12,'#ed4540',.35);
+marioOval(head,-.03,.5,.065,.035,'#f8d7a2',.43);
+// Moustache épaisse en deux mèches arrondies, volontairement très visible.
+marioOval(head,-.105,-.155,.19,.105,'#38251f',.31);
+marioOval(head,.115,-.155,.19,.105,'#38251f',.32);
+marioOval(head,-.245,-.17,.085,.075,'#38251f',.33);
+marioOval(head,.255,-.17,.085,.075,'#38251f',.34);
 hero.position.set(0,1.36,5);scene.add(hero);
-const marioPaperMode={active:false,set(active){this.active=active;marioBody.scale.x=active?.07:1;marioBody.scale.y=active?.9:1;marioBody.rotation.y=active?Math.PI/2:0;}};
-function animateMario(t,moving,jump){
+const paperMode={active:false,set(active){this.active=active;marioBody.scale.x=active?.07:1;marioBody.scale.y=active?.9:1;marioBody.rotation.y=active?Math.PI/2:0;}};
+function animateHero(t,moving,jump){
  const swing=moving?Math.sin(t*12)*.48:0;
  legs[0].rotation.z=swing;legs[1].rotation.z=-swing;
  arms[0].rotation.z=-swing*.85+(jump?-.9:0);
@@ -131,7 +136,7 @@ window.addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let walk=0,encountered=false,jumpVelocity=0,jumping=false,animClock=0,lastAnim='idle',lastFrame=-1;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(mode==='explore'){let x=THREE.MathUtils.clamp(Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))+touchX,-1,1);let z=THREE.MathUtils.clamp(Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))+touchZ,-1,1);const l=Math.hypot(x,z)||1;x/=l;z/=l;const moving=Math.hypot(x,z)>.01;hero.position.x=THREE.MathUtils.clamp(hero.position.x+x*4.2*dt,-10,10);hero.position.z=THREE.MathUtils.clamp(hero.position.z+z*4.2*dt,-12,12);if(jumping){jumpVelocity-=16*dt;hero.position.y+=jumpVelocity*dt;if(hero.position.y<=1.36){hero.position.y=1.36;jumping=false;jumpVelocity=0;}}
- animateMario(performance.now()/1000,moving,jumping);
+ animateHero(performance.now()/1000,moving,jumping);
  if(moving){walk+=dt*12;hero.scale.x=x<-.05?-1:1;}
  heroShadow.position.x=hero.position.x;heroShadow.position.z=hero.position.z;heroShadow.scale.setScalar(THREE.MathUtils.clamp(1-(hero.position.y-1.36)*.12,.68,1));
  if(!encountered&&hero.position.z<-7.3&&Math.abs(hero.position.x)<2.5){encountered=true;startBattle();}
