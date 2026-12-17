@@ -135,10 +135,10 @@ function endBattle(win){
  if(win)toast('Victoire ! Le chemin est de nouveau libre.');
  else toast('Tu reprends ton souffle au village.');
 }
-document.querySelector('#attack').addEventListener('click',()=>battleSystem.playerAction());
-function actionA(){if(mode==='dialogue'){dialogueIndex++;if(dialogueIndex>=lines.length)closeDialogue();else setLine();}else if(mode==='explore'&&hero.position.distanceTo(villager.position)<3.1){showDialogue();}}
-function actionB(){if(mode==='battle'){battleSystem.playerAction();}else if(mode==='explore'&& !jumping){jumping=true;jumpVelocity=6.2;}}
-window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!keys.has(e.code)){if((mode==='dialogue'&&(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'))){actionA();}else if(mode==='battle'&&e.code==='Space'){actionB();}else if(mode==='explore'&&(e.code==='Space'||e.code==='KeyE')){if(hero.position.distanceTo(villager.position)<3.1)actionA();else actionB();}}keys.add(e.code);});
+
+function actionA(){if(mode==='battle'){battleSystem.respondDefense('guard');}else if(mode==='dialogue'){dialogueIndex++;if(dialogueIndex>=lines.length)closeDialogue();else setLine();}else if(mode==='explore'&&hero.position.distanceTo(villager.position)<3.1){showDialogue();}}
+function actionB(){if(mode==='battle'){battleSystem.respondDefense('counter');}else if(mode==='explore'&& !jumping){jumping=true;jumpVelocity=6.2;}}
+window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!keys.has(e.code)){if((mode==='dialogue'&&(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'))){actionA();}else if(mode==='battle'&&e.code==='KeyA'){actionA();}else if(mode==='battle'&&e.code==='KeyB'){actionB();}else if(mode==='explore'&&(e.code==='Space'||e.code==='KeyE')){if(hero.position.distanceTo(villager.position)<3.1)actionA();else actionB();}}keys.add(e.code);});
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
 const stick=document.querySelector('#mobile-stick'),knob=document.querySelector('#stick-knob');
 let stickPointer=null,stickRect=null;
