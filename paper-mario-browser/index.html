@@ -16,12 +16,14 @@
       <p id="dialogue-text"></p>
       <div class="dialogue-footer"><span id="dialogue-progress">ESPACE POUR CONTINUER</span><span>▼</span></div>
     </section>
-    <section id="battle" class="hidden" aria-live="polite">
-      <div class="battle-top"><span>COMBAT · VILLAGE DES PAGES</span><span id="battle-status">DÉBUT DU COMBAT</span></div>
-      <div class="battle-party"><span id="hero-hp">MARIO  ♥ 5/5</span><span id="enemy-hp">GRIBOUILLEUR  ♥ 4/4</span></div>
-      <p id="battle-message">Un Gribouilleur bloque le chemin !</p>
-      <div class="battle-actions"><button id="attack">✦ Attaquer</button></div>
-      <div class="battle-help">Mario agit en premier, puis son partenaire éventuel. Les ennemis ripostent ensuite.</div>
+    <section id="battle" class="hidden" aria-label="Commandes de combat">
+      <div class="battle-hud">
+        <div class="battle-status-row"><span id="battle-status">DÉBUT DU COMBAT</span><span id="hero-hp">MARIO ♥ 5/5</span></div>
+        <div id="enemy-hp" class="enemy-health">GRIBOUILLEUR ♥ 4/4</div>
+        <p id="battle-message">Un Gribouilleur bloque le chemin !</p>
+        <div class="battle-actions"><button id="battle-attack">⚔ Attaquer</button><button id="battle-defend">▣ Se défendre</button><button id="battle-item">✦ Objet</button><button id="battle-wait">… Attendre</button></div>
+        <div id="defense-prompt" class="defense-prompt hidden">A : SE DÉFENDRE · B : CONTRE-ATTAQUER</div>
+      </div>
     </section>
     <div id="toast" class="hidden"></div>
   </main>
