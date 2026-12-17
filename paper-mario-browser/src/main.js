@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './styles/game.css';
+import { createBattleSystem } from './battle.js';
 
 const root=document.querySelector('#game');
 const scene=new THREE.Scene();
@@ -111,19 +112,32 @@ const sign=new THREE.Group();box(.16,1.3,.16,'#80583e',0,.65,-2,sign);box(1.5,.6
 const signCanvas=document.createElement('canvas');signCanvas.width=256;signCanvas.height=128;const sc=signCanvas.getContext('2d');sc.fillStyle='#6b4c37';sc.font='bold 27px sans-serif';sc.textAlign='center';sc.fillText('VILLAGE',128,55);sc.fillText('DES PAGES',128,88);const signTex=new THREE.CanvasTexture(signCanvas);const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.58),new THREE.MeshBasicMaterial({map:signTex,transparent:true}));signFace.position.set(0,1.26,-1.9);scene.add(signFace);
 
 const ui={dialogue:document.querySelector('#dialogue'),speaker:document.querySelector('#speaker'),text:document.querySelector('#dialogue-text'),battle:document.querySelector('#battle'),toast:document.querySelector('#toast')};
-const keys=new Set();let touchX=0,touchZ=0;let mode='explore',dialogueIndex=0,enemyHp=3,heroHp=5,toastTimer=0,attackReady=false,guarding=false;
+const keys=new Set();let touchX=0,touchZ=0;let mode='explore',dialogueIndex=0,toastTimer=0;
 const lines=[['Lila, relieuse','Oh ! Un nouveau visage au village. Bienvenue dans le Village des Pages !'],['Lila, relieuse','Les chemins changent parfois quand les histoires sont oubliées. Garde les yeux ouverts…'],['Lila, relieuse','Au nord, près de la vieille arche, quelque chose gribouille les pages. Tu devrais regarder.']];
 function showDialogue(){mode='dialogue';dialogueIndex=0;ui.dialogue.classList.remove('hidden');ui.battle.classList.add('hidden');setLine();}
 function setLine(){ui.speaker.textContent=lines[dialogueIndex][0];ui.text.textContent=lines[dialogueIndex][1];}
 function closeDialogue(){ui.dialogue.classList.add('hidden');mode='explore';}
 function toast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');toastTimer=2.2;}
-function startBattle(){mode='battle';enemyHp=3;ui.battle.classList.remove('hidden');ui.dialogue.classList.add('hidden');updateBattle('Un Gribouilleur bloque le chemin !');}
-function updateBattle(t){document.querySelector('#battle-message').textContent=t;document.querySelector('#enemy-hp').textContent='ÉNERGIE　'+'♥ '.repeat(enemyHp).trim();}
-function endBattle(win){mode='explore';ui.battle.classList.add('hidden');if(win)toast('Victoire ! Le chemin est de nouveau libre.');else{hero.position.set(0,1.36,5);heroHp=5;toast('Tu reprends ton souffle au village.');}}
-function attack(){if(mode!=='battle')return;enemyHp--;updateBattle(enemyHp>0?'Belle attaque ! Le Gribouilleur vacille.':'Le Gribouilleur s’efface dans un nuage de papier !');if(enemyHp<=0)setTimeout(()=>endBattle(true),850);else setTimeout(()=>{if(!guarding){heroHp--;toast('Le Gribouilleur contre-attaque !');if(heroHp<=0){setTimeout(()=>endBattle(false),600);return;}}else toast('Bonne défense !');guarding=false;},500);}
-document.querySelector('#attack').addEventListener('click',attack);document.querySelector('#guard').addEventListener('click',()=>{if(mode==='battle'){guarding=true;updateBattle('Tu te mets en garde. Espace pour riposter !');}});
+const battleSystem=createBattleSystem(renderer,hero,root);
+function startBattle(){
+ mode='battle';
+ ui.battle.classList.remove('hidden');
+ ui.dialogue.classList.add('hidden');
+ battleSystem.start({
+  heroHp:5,
+  onFinish:(win)=>endBattle(win)
+ });
+}
+function endBattle(win){
+ mode='explore';
+ ui.battle.classList.add('hidden');
+ hero.position.set(0,HERO_GROUND_Y,5);
+ if(win)toast('Victoire ! Le chemin est de nouveau libre.');
+ else toast('Tu reprends ton souffle au village.');
+}
+document.querySelector('#attack').addEventListener('click',()=>battleSystem.playerAction());
 function actionA(){if(mode==='dialogue'){dialogueIndex++;if(dialogueIndex>=lines.length)closeDialogue();else setLine();}else if(mode==='explore'&&hero.position.distanceTo(villager.position)<3.1){showDialogue();}}
-function actionB(){if(mode==='battle'){attack();}else if(mode==='explore'&& !jumping){jumping=true;jumpVelocity=6.2;}}
+function actionB(){if(mode==='battle'){battleSystem.playerAction();}else if(mode==='explore'&& !jumping){jumping=true;jumpVelocity=6.2;}}
 window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!keys.has(e.code)){if((mode==='dialogue'&&(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'))){actionA();}else if(mode==='battle'&&e.code==='Space'){actionB();}else if(mode==='explore'&&(e.code==='Space'||e.code==='KeyE')){if(hero.position.distanceTo(villager.position)<3.1)actionA();else actionB();}}keys.add(e.code);});
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
 const stick=document.querySelector('#mobile-stick'),knob=document.querySelector('#stick-knob');
@@ -135,7 +149,7 @@ stick.addEventListener('pointermove',moveStick);stick.addEventListener('pointeru
 const btnA=document.querySelector('#mobile-a'),btnB=document.querySelector('#mobile-b');
 btnA.addEventListener('pointerdown',e=>{e.preventDefault();actionA();});btnB.addEventListener('pointerdown',e=>{e.preventDefault();actionB();});
 
-function resize(){const w=root.clientWidth,h=root.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+function resize(){const w=root.clientWidth,h=root.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();battleSystem.resize(w,h);renderer.setSize(w,h);}
 window.addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let walk=0,encountered=false,jumpVelocity=0,jumping=false,animClock=0,lastAnim='idle',lastFrame=-1;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
@@ -147,6 +161,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  }
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.add('hidden');}
  const target=new THREE.Vector3(hero.position.x*.34,.75,hero.position.z*.34);camera.position.x=THREE.MathUtils.lerp(camera.position.x,hero.position.x*.38,.055);camera.position.y=THREE.MathUtils.lerp(camera.position.y,8.5,.04);camera.position.z=THREE.MathUtils.lerp(camera.position.z,15+hero.position.z*.38,.055);camera.lookAt(target.x,target.y,target.z);
- renderer.render(scene,camera);
+ if(mode==='battle')battleSystem.render();else renderer.render(scene,camera);
 }
 animate();
