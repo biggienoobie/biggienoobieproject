@@ -1,256 +1,30 @@
 import * as THREE from 'three';
-
-export function createBattleSystem(renderer, hero, root) {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#d9c5a5');
-  scene.fog = new THREE.Fog('#d9c5a5', 18, 34);
-
-  const camera = new THREE.PerspectiveCamera(36, root.clientWidth / root.clientHeight, .1, 100);
-  camera.position.set(0, 5.2, 13.5);
-  camera.lookAt(0, 1.1, 0);
-
-  scene.add(new THREE.HemisphereLight(0xfff2d8, 0x80634f, 2.2));
-  const keyLight = new THREE.DirectionalLight(0xfff0d2, 2.5);
-  keyLight.position.set(-4, 9, 7);
-  keyLight.castShadow = true;
-  scene.add(keyLight);
-
-  const standard = (color, roughness = 1) => new THREE.MeshStandardMaterial({ color, roughness });
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), standard('#c7a77e'));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -.12;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  // A simple paper theatre stage, framed separately from the village.
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.8, .38, 48), standard('#d8b27e'));
-  platform.position.y = .08;
-  platform.receiveShadow = true;
-  platform.castShadow = true;
-  scene.add(platform);
-  const stageFront = new THREE.Mesh(new THREE.BoxGeometry(10.8, .45, .35), standard('#a85e4a'));
-  stageFront.position.set(0, -.18, 4.65);
-  scene.add(stageFront);
-  for (let i = 0; i < 7; i++) {
-    const light = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe6a1' }));
-    light.position.set(-4.2 + i * 1.4, .18, 4.84);
-    scene.add(light);
-  }
-
-  const player = hero.clone(true);
-  player.position.set(-2.2, .28, 1.5);
-  player.scale.setScalar(1.08);
-  player.rotation.y = -.12;
-  scene.add(player);
-
-  const enemies = [];
-  function makeScribbler(x = 2.1) {
-    const group = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(.58, 18, 14), standard('#e8a65e'));
-    body.scale.set(1.05, .8, .65);
-    body.position.y = .82;
-    body.castShadow = true;
-    group.add(body);
-    const petalMaterial = standard('#fff0cf');
-    for (let i = 0; i < 5; i++) {
-      const petal = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), petalMaterial);
-      const a = i * Math.PI * 2 / 5;
-      petal.position.set(Math.cos(a) * .43, 1.02 + Math.sin(a) * .28, .04);
-      petal.scale.set(.85, 1.15, .55);
-      group.add(petal);
-    }
-    const eyeMat = new THREE.MeshBasicMaterial({ color: '#49302b' });
-    for (const ex of [-.18, .18]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 8), eyeMat);
-      eye.position.set(ex, .91, .54);
-      group.add(eye);
-    }
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 6, 12, Math.PI), eyeMat);
-    mouth.position.set(0, .69, .56);
-    mouth.rotation.z = Math.PI;
-    group.add(mouth);
-    group.position.set(x, .35, -.7);
-    group.userData.hp = 4;
-    group.userData.maxHp = 4;
-    scene.add(group);
-    enemies.push(group);
-  }
-  makeScribbler();
-
-  const state = {
-    active: false,
-    busy: false,
-    turn: 1,
-    heroHp: 5,
-    maxHeroHp: 5,
-    partner: null,
-    onFinish: null,
-    timers: [],
-  };
-
-  const status = document.querySelector('#battle-status');
-  const message = document.querySelector('#battle-message');
-  const heroHealth = document.querySelector('#hero-hp');
-  const enemyHealth = document.querySelector('#enemy-hp');
-  const attackButton = document.querySelector('#attack');
-
-  function updateHud() {
-    heroHealth.textContent = `MARIO  ♥ ${state.heroHp}/${state.maxHeroHp}`;
-    enemyHealth.textContent = enemies.map((enemy, i) =>
-      enemy.userData.hp > 0 ? `GRIBOUILLEUR ${i + 1}  ♥ ${enemy.userData.hp}/${enemy.userData.maxHp}` : `ENNEMI ${i + 1}  · VAINCU`
-    ).join('   ');
-    attackButton.disabled = state.busy || !state.active;
-    attackButton.textContent = state.busy ? 'En cours…' : '✦ Attaquer';
-  }
-
-  function say(text) {
-    message.textContent = text;
-  }
-
-  function aliveEnemies() {
-    return enemies.filter(enemy => enemy.userData.hp > 0);
-  }
-
-  function finish(victory) {
-    state.active = false;
-    state.busy = false;
-    state.timers.forEach(clearTimeout);
-    state.timers.length = 0;
-    status.textContent = victory ? 'VICTOIRE' : 'DÉFAITE';
-    updateHud();
-    const callback = state.onFinish;
-    state.onFinish = null;
-    if (callback) {
-      const timer = setTimeout(() => callback(victory, state.heroHp), 850);
-      state.timers.push(timer);
-    }
-  }
-
-  function schedule(fn, delay) {
-    const timer = setTimeout(() => {
-      state.timers = state.timers.filter(item => item !== timer);
-      if (state.active) fn();
-    }, delay);
-    state.timers.push(timer);
-  }
-
-  function enemyPhase() {
-    if (!state.active) return;
-    if (aliveEnemies().length === 0) {
-      say('Tous les ennemis sont vaincus !');
-      finish(true);
-      return;
-    }
-    status.textContent = 'TOUR DES ENNEMIS';
-    state.busy = true;
-    updateHud();
-    const attackers = aliveEnemies();
-    let index = 0;
-    const nextAttack = () => {
-      if (!state.active) return;
-      if (index >= attackers.length) {
-        state.turn++;
-        state.busy = false;
-        status.textContent = `À TON TOUR · TOUR ${state.turn}`;
-        say('À toi de jouer ! Choisis ton attaque.');
-        updateHud();
-        return;
-      }
-      const attacker = attackers[index++];
-      if (attacker.userData.hp <= 0) { nextAttack(); return; }
-      say('Le Gribouilleur prépare son attaque…');
-      attacker.position.x += .35;
-      schedule(() => {
-        attacker.position.x -= .35;
-        state.heroHp = Math.max(0, state.heroHp - 1);
-        say('Le Gribouilleur attaque ! Mario perd 1 PV.');
-        updateHud();
-        if (state.heroHp <= 0) {
-          schedule(() => finish(false), 500);
-        } else {
-          schedule(nextAttack, 450);
-        }
-      }, 420);
-    };
-    nextAttack();
-  }
-
-  function playerAction() {
-    if (!state.active || state.busy) return;
-    const target = aliveEnemies()[0];
-    if (!target) { finish(true); return; }
-    state.busy = true;
-    status.textContent = 'TOUR DE MARIO';
-    updateHud();
-    say('Mario attaque le Gribouilleur !');
-    target.position.x += .25;
-    schedule(() => {
-      target.position.x -= .25;
-      target.userData.hp = Math.max(0, target.userData.hp - 2);
-      if (target.userData.hp <= 0) target.visible = false;
-      updateHud();
-      if (target.userData.hp <= 0) {
-        say('Le Gribouilleur s’efface dans un nuage de papier !');
-      } else {
-        say('Belle attaque ! Le Gribouilleur vacille.');
-      }
-      schedule(() => {
-        if (aliveEnemies().length === 0) {
-          say('Tous les ennemis sont vaincus !');
-          finish(true);
-          return;
-        }
-        // Partner action slot: it is skipped cleanly until a companion is recruited.
-        if (state.partner && state.partner.hp > 0) {
-          say(`${state.partner.name} passe à l’attaque !`);
-          const nextTarget = aliveEnemies()[0];
-          if (nextTarget) {
-            nextTarget.userData.hp = Math.max(0, nextTarget.userData.hp - (state.partner.damage || 1));
-            if (nextTarget.userData.hp <= 0) nextTarget.visible = false;
-            updateHud();
-          }
-          schedule(enemyPhase, 550);
-        } else {
-          enemyPhase();
-        }
-      }, 550);
-    }, 420);
-  }
-
-  function start({ onFinish, heroHp = 5, partner = null } = {}) {
-    state.timers.forEach(clearTimeout);
-    state.timers.length = 0;
-    state.active = true;
-    state.busy = true;
-    state.turn = 1;
-    state.heroHp = heroHp;
-    state.maxHeroHp = 5;
-    state.partner = partner;
-    state.onFinish = onFinish;
-    for (const enemy of enemies) {
-      enemy.userData.hp = enemy.userData.maxHp;
-      enemy.visible = true;
-      enemy.position.x = 2.1;
-    }
-    status.textContent = 'DÉBUT DU COMBAT';
-    say('Un Gribouilleur bloque le chemin !');
-    updateHud();
-    schedule(() => {
-      state.busy = false;
-      status.textContent = 'À TON TOUR · TOUR 1';
-      say('Mario et son partenaire commencent !');
-      updateHud();
-    }, 700);
-  }
-
-  function resize(width, height) {
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-  }
-
-  function render() {
-    renderer.render(scene, camera);
-  }
-
-  return { start, playerAction, resize, render, get active() { return state.active; } };
+export function createBattleSystem(renderer,hero,root){
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#d9c5a5');scene.fog=new THREE.Fog('#d9c5a5',18,34);
+ const camera=new THREE.PerspectiveCamera(36,root.clientWidth/root.clientHeight,.1,100);camera.position.set(0,5.2,13.5);camera.lookAt(0,1.1,0);
+ scene.add(new THREE.HemisphereLight(0xfff2d8,0x80634f,2.2));const light=new THREE.DirectionalLight(0xfff0d2,2.5);light.position.set(-4,9,7);light.castShadow=true;scene.add(light);
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(12,48),mat('#c7a77e'));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+ const platform=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.8,.38,48),mat('#d8b27e'));platform.position.y=.08;platform.receiveShadow=true;platform.castShadow=true;scene.add(platform);
+ const front=new THREE.Mesh(new THREE.BoxGeometry(10.8,.45,.35),mat('#a85e4a'));front.position.set(0,-.18,4.65);scene.add(front);
+ for(let i=0;i<7;i++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:'#ffe6a1'}));bulb.position.set(-4.2+i*1.4,.18,4.84);scene.add(bulb);}
+ const player=hero.clone(true);player.position.set(-2.2,.28,1.5);player.scale.setScalar(1.08);player.rotation.y=-.12;scene.add(player);
+ const enemies=[];function makeEnemy(){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.58,18,14),mat('#e8a65e'));body.scale.set(1.05,.8,.65);body.position.y=.82;body.castShadow=true;g.add(body);const petals=mat('#fff0cf');for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),petals);const a=i*Math.PI*2/5;p.position.set(Math.cos(a)*.43,1.02+Math.sin(a)*.28,.04);p.scale.set(.85,1.15,.55);g.add(p);}const eyeMat=new THREE.MeshBasicMaterial({color:'#49302b'});for(const x of [-.18,.18]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),eyeMat);e.position.set(x,.91,.54);g.add(e);}g.position.set(2.1,.35,-.7);g.userData.hp=4;g.userData.maxHp=4;scene.add(g);enemies.push(g);}makeEnemy();
+ const ui={status:document.querySelector('#battle-status'),message:document.querySelector('#battle-message'),hero:document.querySelector('#hero-hp'),enemy:document.querySelector('#enemy-hp'),attack:document.querySelector('#battle-attack'),defend:document.querySelector('#battle-defend'),item:document.querySelector('#battle-item'),wait:document.querySelector('#battle-wait'),prompt:document.querySelector('#defense-prompt')};
+ const s={active:false,busy:false,turn:1,hp:5,maxHp:5,partner:null,onFinish:null,timers:[],defense:'none',attacker:null};
+ function clear(){s.timers.forEach(clearTimeout);s.timers=[];}function later(fn,ms){const id=setTimeout(()=>{s.timers=s.timers.filter(t=>t!==id);if(s.active)fn();},ms);s.timers.push(id);}function say(t){ui.message.textContent=t;}function alive(){return enemies.filter(e=>e.userData.hp>0);}
+ function hud(){ui.hero.textContent=`MARIO ♥ ${s.hp}/${s.maxHp}`;ui.enemy.textContent=enemies.map((e,i)=>e.userData.hp>0?`GRIBOUILLEUR ${i+1} ♥ ${e.userData.hp}/${e.userData.maxHp}`:`GRIBOUILLEUR ${i+1} · VAINCU`).join('   ');for(const b of [ui.attack,ui.defend,ui.item,ui.wait])b.disabled=!s.active||s.busy;}
+ function finish(win){s.active=false;s.busy=false;ui.prompt.classList.add('hidden');clear();ui.status.textContent=win?'VICTOIRE':'DÉFAITE';hud();const cb=s.onFinish;s.onFinish=null;if(cb)setTimeout(()=>cb(win,s.hp),850);}
+ function playerPhase(){if(!s.active)return;s.busy=false;s.defense='none';ui.prompt.classList.add('hidden');ui.status.textContent=`À TON TOUR · TOUR ${s.turn}`;say('Que veux-tu faire ?');hud();}
+ function enemyPhase(){if(!s.active)return;if(!alive().length){finish(true);return;}s.busy=true;s.defense=s.defense==='defend'?'defend':'none';ui.status.textContent='TOUR DES ENNEMIS';hud();nextEnemy();}
+ function nextEnemy(){if(!s.active)return;const e=alive()[0];if(!e){finish(true);return;}s.attacker=e;s.busy=true;ui.status.textContent='ATTAQUE ENNEMIE';ui.prompt.textContent='A : SE DÉFENDRE   ·   B : CONTRE-ATTAQUER';ui.prompt.classList.remove('hidden');say('Le Gribouilleur fonce sur Mario !');hud();later(()=>resolveDefense('none'),1100);}
+ function resolveDefense(kind){if(!s.active||!s.busy||!s.attacker)return false;const e=s.attacker;s.attacker=null;s.busy=false;ui.prompt.classList.add('hidden');if(kind==='counter'){e.userData.hp=Math.max(0,e.userData.hp-1);if(e.userData.hp===0)e.visible=false;say('Contre réussi ! L’attaque est annulée et le Gribouilleur perd 1 PV.');}else{const passive=s.defense==='defend'?1:0;const reduction=kind==='guard'?1:passive;const dmg=Math.max(0,1-reduction);s.hp=Math.max(0,s.hp-dmg);say(dmg===0?'Mario bloque l’attaque !':kind==='guard'||passive?'Mario réduit les dégâts.':'Mario est touché de plein fouet et perd 1 PV.');}hud();if(s.hp<=0){later(()=>finish(false),500);return true;}later(nextEnemy,550);return true;}
+ function useAttack(){if(!s.active||s.busy)return;const e=alive()[0];if(!e){finish(true);return;}s.busy=true;s.defense='none';ui.status.textContent='TOUR DE MARIO';say('Mario attaque le Gribouilleur !');hud();e.position.x+=.25;later(()=>{e.position.x-=.25;e.userData.hp=Math.max(0,e.userData.hp-2);if(e.userData.hp===0)e.visible=false;hud();say(e.userData.hp===0?'Le Gribouilleur s’efface dans un nuage de papier !':'Belle attaque ! Le Gribouilleur vacille.');later(()=>{if(!alive().length){finish(true);return;}if(s.partner&&s.partner.hp>0){const t=alive()[0];if(t){t.userData.hp=Math.max(0,t.userData.hp-(s.partner.damage||1));if(t.userData.hp===0)t.visible=false;hud();say(`${s.partner.name} attaque !`);}later(enemyPhase,450);}else enemyPhase();},500);},400);}
+ function defend(){if(!s.active||s.busy)return;s.defense='defend';s.busy=true;ui.status.textContent='MARIO SE DÉFEND';say('Mario adopte une posture défensive : sans input au contact, les dégâts seront réduits de 1.');hud();later(enemyPhase,600);}
+ function wait(){if(!s.active||s.busy)return;s.defense='wait';s.busy=true;ui.status.textContent='MARIO ATTEND';say('Mario passe son tour sans protection passive. A ou B pourront encore être utilisés au contact.');hud();later(enemyPhase,600);}
+ function item(){if(!s.active||s.busy)return;s.busy=true;say('Aucun objet dans la poche pour le moment.');hud();later(playerPhase,750);}
+ function start({onFinish,heroHp=5,partner=null}={}){clear();s.active=true;s.busy=true;s.turn=1;s.hp=heroHp;s.maxHp=5;s.partner=partner;s.onFinish=onFinish;s.defense='none';s.attacker=null;for(const e of enemies){e.userData.hp=e.userData.maxHp;e.visible=true;e.position.x=2.1;}ui.status.textContent='DÉBUT DU COMBAT';ui.prompt.classList.add('hidden');say('Un Gribouilleur bloque le chemin !');hud();later(playerPhase,650);}
+ ui.attack.addEventListener('click',useAttack);ui.defend.addEventListener('click',defend);ui.item.addEventListener('click',item);ui.wait.addEventListener('click',wait);
+ function resize(w,h){camera.aspect=w/h;camera.updateProjectionMatrix();}function render(){renderer.render(scene,camera);}
+ return{start,playerAction:useAttack,chooseDefend:defend,chooseWait:wait,chooseItem:item,respondDefense:resolveDefense,resize,render,get active(){return s.active;}};
 }
