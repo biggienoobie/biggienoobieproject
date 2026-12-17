@@ -22,3 +22,17 @@
 .battle-actions button:disabled{opacity:.55;cursor:default;transform:none;box-shadow:0 3px 0 #914437}
 .battle-help{line-height:1.45}
 @media(max-width:430px){.battle-party{font-size:9px;padding:8px 7px}#battle-message{font-size:18px}}
+
+/* Battle command interface integrated into the battle scene */
+#battle{position:absolute;z-index:6;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;padding:0 16px max(16px,env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(180deg,transparent 0%,#392d29dc 22%,#392d29f2 100%);box-shadow:none;text-align:left;pointer-events:none}
+.battle-hud{width:min(780px,100%);margin:0 auto;padding:18px 20px 12px;color:#fff4dc;pointer-events:auto}
+.battle-status-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;font-weight:900;letter-spacing:.1em}
+#hero-hp{color:#fff0c8}.enemy-health{margin-top:5px;font-size:10px;font-weight:900;color:#ffc5a6;letter-spacing:.06em}
+#battle-message{min-height:26px;margin:9px 0 12px;color:#fff8e9;font:20px "Patrick Hand",cursive;text-shadow:0 1px 3px #241b19}
+.battle-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.battle-actions button{min-height:46px;padding:10px 8px;border:2px solid #fff9;border-radius:9px;background:#c85e4d;color:#fff;font:900 12px Nunito;box-shadow:0 3px 0 #65352e;cursor:pointer}
+#battle-defend{background:#638b9b;box-shadow:0 3px 0 #354f59}#battle-item{background:#a17a4c;box-shadow:0 3px 0 #62492e}#battle-wait{background:#776b83;box-shadow:0 3px 0 #494153}
+.battle-actions button:disabled{opacity:.48;cursor:default}
+.defense-prompt{margin-top:10px;padding:9px 12px;border:2px solid #f7d88e;border-radius:8px;background:#7d473f;color:#fff4d6;text-align:center;font-size:11px;font-weight:900;letter-spacing:.07em;animation:defensePulse .7s ease-in-out infinite alternate}
+@keyframes defensePulse{from{filter:brightness(.94)}to{filter:brightness(1.2)}}
+@media(max-width:760px){#battle{padding:0 10px 176px}.battle-hud{padding:12px 10px 8px}.battle-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.battle-actions button{min-height:40px;font-size:11px}#battle-message{font-size:18px;margin:6px 0 9px}.battle-status-row{font-size:9px}.enemy-health{font-size:9px}.defense-prompt{font-size:9px}}
