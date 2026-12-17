@@ -15,3 +15,10 @@
 #mobile-a{background:#c95e4d;transform:translateY(-19px)}#mobile-b{background:#638b9b}
 @media (pointer:coarse),(max-width:760px){#mobile-controls{display:block}#hint{top:auto;bottom:194px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);white-space:nowrap;font-size:9px;padding:7px 10px}#dialogue{bottom:185px}#battle{top:43%;}}
 @media(max-width:430px){#mobile-stick{width:116px;height:116px;left:14px;bottom:18px}#stick-knob{width:52px;height:52px}#mobile-buttons{right:15px;bottom:24px;gap:10px}#mobile-buttons button{width:58px;height:58px}#hint{bottom:170px}}
+
+/* Dedicated turn-based battle HUD */
+.battle-party{display:flex;justify-content:space-between;gap:8px;margin:12px 0 4px;padding:9px 11px;border:1px solid #dfc59c;border-radius:8px;background:#fff8e9;font-size:10px;font-weight:900;color:#795b43}
+.battle-party span:last-child{text-align:right;color:#a94f45}
+.battle-actions button:disabled{opacity:.55;cursor:default;transform:none;box-shadow:0 3px 0 #914437}
+.battle-help{line-height:1.45}
+@media(max-width:430px){.battle-party{font-size:9px;padding:8px 7px}#battle-message{font-size:18px}}
