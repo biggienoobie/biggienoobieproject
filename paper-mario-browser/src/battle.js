@@ -187,6 +187,7 @@ export function createBattleSystem(renderer, hero, root) {
     schedule(() => {
       target.position.x -= .25;
       target.userData.hp = Math.max(0, target.userData.hp - 2);
+      if (target.userData.hp <= 0) target.visible = false;
       updateHud();
       if (target.userData.hp <= 0) {
         say('Le Gribouilleur s’efface dans un nuage de papier !');
@@ -205,6 +206,7 @@ export function createBattleSystem(renderer, hero, root) {
           const nextTarget = aliveEnemies()[0];
           if (nextTarget) {
             nextTarget.userData.hp = Math.max(0, nextTarget.userData.hp - (state.partner.damage || 1));
+            if (nextTarget.userData.hp <= 0) nextTarget.visible = false;
             updateHud();
           }
           schedule(enemyPhase, 550);
