@@ -4,28 +4,82 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5dca0">
-  <title>Les Chroniques de Papier — Démo</title>
+  <title>Les Chroniques de Papier</title>
 </head>
 <body>
   <main id="game">
-    <div id="scene-label"><span class="seal">✦</span><span>LES CHRONIQUES DE PAPIER</span><small>CHAPITRE 1 · LE VILLAGE DES PAGES</small></div>
-    <div id="hint">Joystick : se déplacer · A : parler / confirmer · B : sauter / attaquer</div>
-    <div id="mobile-controls" aria-label="Commandes tactiles"><div id="mobile-stick" aria-label="Joystick"><div id="stick-knob"></div></div><div id="mobile-buttons"><button id="mobile-a" aria-label="A">A</button><button id="mobile-b" aria-label="B">B</button></div></div>
-    <section id="dialogue" class="hidden" aria-live="polite">
-      <div class="speaker" id="speaker">Villageois</div>
-      <p id="dialogue-text"></p>
-      <div class="dialogue-footer"><span id="dialogue-progress">ESPACE POUR CONTINUER</span><span>▼</span></div>
-    </section>
-    <section id="battle" class="hidden" aria-label="Commandes de combat">
-      <div class="battle-hud">
-        <div class="battle-status-row"><span id="battle-status">DÉBUT DU COMBAT</span><span id="hero-hp">MARIO ♥ 5/5</span></div>
-        <div id="enemy-hp" class="enemy-health">GRIBOUILLEUR ♥ 4/4</div>
-        <p id="battle-message">Un Gribouilleur bloque le chemin !</p>
-        <div class="battle-actions"><button id="battle-attack">⚔ Attaquer</button><button id="battle-defend">▣ Se défendre</button><button id="battle-item">✦ Objet</button><button id="battle-wait">… Attendre</button></div>
-        <div id="defense-prompt" class="defense-prompt hidden">A : SE DÉFENDRE · B : CONTRE-ATTAQUER</div>
+    <section id="title-screen" class="workspace-screen active">
+      <div class="title-backdrop"></div>
+      <div class="title-content">
+        <div class="title-emblem">✦</div>
+        <p class="eyebrow">UN MONDE À ÉCRIRE</p>
+        <h1>LES CHRONIQUES<br><span>DE PAPIER</span></h1>
+        <p class="title-subtitle">Une aventure prend forme, page après page.</p>
+        <div class="title-actions">
+          <button id="launch-game" class="primary-action">▶ <span>Lancer le jeu</span></button>
+          <button id="launch-devmode" class="secondary-action">⚙ <span>Ouvrir le DevMode</span></button>
+        </div>
+        <p class="title-version">PROTOTYPE · ENVIRONNEMENT DE DÉVELOPPEMENT</p>
       </div>
     </section>
-    <div id="toast" class="hidden"></div>
+
+    <section id="devmode-screen" class="workspace-screen">
+      <header class="dev-header">
+        <div class="dev-brand"><span>✦</span><div><strong>CHRONIQUES DE PAPIER</strong><small>DEVMODE</small></div></div>
+        <div class="dev-header-actions"><span class="dev-status">ENVIRONNEMENT DE CRÉATION</span><button id="dev-play" class="header-button">▶ Jouer</button><button id="dev-home" class="header-button subtle">⌂ Accueil</button></div>
+      </header>
+      <div class="dev-layout">
+        <aside class="dev-sidebar">
+          <p class="sidebar-heading">ESPACE DE TRAVAIL</p>
+          <button class="dev-nav active" data-section="overview">◈ <span>Vue d'ensemble</span></button>
+          <p class="sidebar-heading">BASES DE DONNÉES</p>
+          <button class="dev-nav" data-section="characters">♟ <span>Personnages</span><small>0</small></button>
+          <button class="dev-nav" data-section="items">✦ <span>Objets</span><small>0</small></button>
+          <button class="dev-nav" data-section="enemies">⚔ <span>Adversaires</span><small>1</small></button>
+          <button class="dev-nav" data-section="npcs">☻ <span>PNJ</span><small>1</small></button>
+          <button class="dev-nav" data-section="quests">▤ <span>Quêtes</span><small>0</small></button>
+          <p class="sidebar-heading tools-heading">OUTILS</p>
+          <button class="dev-nav" data-section="world">▧ <span>Monde & zones</span></button>
+          <button class="dev-nav" data-section="settings">⚙ <span>Paramètres</span></button>
+        </aside>
+        <main class="dev-main">
+          <div class="dev-breadcrumb">DEVMODE <span>/</span> <b id="dev-current-section">VUE D'ENSEMBLE</b></div>
+          <div id="dev-content">
+            <div class="dev-welcome"><div><p class="eyebrow">ATELIER DE CRÉATION</p><h2>Construisons notre univers.</h2><p>Retrouve ici les données et les outils qui feront vivre le jeu. Sélectionne une catégorie pour commencer à organiser son contenu.</p></div><div class="dev-welcome-mark">✧</div></div>
+            <h3 class="dev-section-title">BASES DE DONNÉES</h3>
+            <div class="database-grid">
+              <button class="database-card" data-section="characters"><span class="database-icon">♟</span><strong>Personnages</strong><small>Héros, partenaires et personnages importants</small><em>Explorer la base →</em></button>
+              <button class="database-card" data-section="items"><span class="database-icon">✦</span><strong>Objets</strong><small>Consommables, équipements et badges</small><em>Explorer la base →</em></button>
+              <button class="database-card" data-section="enemies"><span class="database-icon">⚔</span><strong>Adversaires</strong><small>Ennemis, statistiques et comportements</small><em>Explorer la base →</em></button>
+              <button class="database-card" data-section="npcs"><span class="database-icon">☻</span><strong>PNJ</strong><small>Habitants, dialogues et interactions</small><em>Explorer la base →</em></button>
+              <button class="database-card" data-section="quests"><span class="database-icon">▤</span><strong>Quêtes</strong><small>Objectifs, étapes et récompenses</small><em>Explorer la base →</em></button>
+            </div>
+            <h3 class="dev-section-title">OUTILS DU PROJET</h3>
+            <div class="tool-strip"><div><b>Monde & zones</b><small>Organisation des lieux et des scènes</small></div><div><b>Paramètres</b><small>Réglages généraux du projet</small></div></div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section id="play-screen" class="workspace-screen">
+      <div id="scene-label"><span class="seal">✦</span><span>LES CHRONIQUES DE PAPIER</span><small>CHAPITRE 1 · LE VILLAGE DES PAGES</small></div>
+      <button id="play-devmode" class="workspace-switch">⚙ DevMode</button>
+      <div id="hint">Joystick : se déplacer · A : parler / confirmer · B : sauter / attaquer</div>
+      <div id="mobile-controls" aria-label="Commandes tactiles"><div id="mobile-stick" aria-label="Joystick"><div id="stick-knob"></div></div><div id="mobile-buttons"><button id="mobile-a" aria-label="A">A</button><button id="mobile-b" aria-label="B">B</button></div></div>
+      <section id="dialogue" class="hidden" aria-live="polite">
+        <div class="speaker" id="speaker">Villageois</div><p id="dialogue-text"></p><div class="dialogue-footer"><span id="dialogue-progress">ESPACE POUR CONTINUER</span><span>▼</span></div>
+      </section>
+      <section id="battle" class="hidden" aria-label="Commandes de combat">
+        <div class="battle-hud">
+          <div class="battle-status-row"><span id="battle-status">DÉBUT DU COMBAT</span><span id="hero-hp">MARIO ♥ 5/5</span></div>
+          <div id="enemy-hp" class="enemy-health">GRIBOUILLEUR ♥ 4/4</div>
+          <p id="battle-message">Un Gribouilleur bloque le chemin !</p>
+          <div class="battle-actions"><button id="battle-attack">⚔ Attaquer</button><button id="battle-defend">▣ Se défendre</button><button id="battle-item">✦ Objet</button><button id="battle-wait">… Attendre</button></div>
+          <div id="defense-prompt" class="defense-prompt hidden">A : SE DÉFENDRE · B : CONTRE-ATTAQUER</div>
+        </div>
+      </section>
+      <div id="toast" class="hidden"></div>
+    </section>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>
