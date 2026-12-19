@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import './styles/game.css';
 import { createBattleSystem } from './battle.js';
 
-const root=document.querySelector('#game');
+const app=document.querySelector('#game');
+const root=document.querySelector('#play-screen');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#b9dce0');
 scene.fog=new THREE.Fog('#b9dce0',22,42);
@@ -119,6 +120,53 @@ function setLine(){ui.speaker.textContent=lines[dialogueIndex][0];ui.text.textCo
 function closeDialogue(){ui.dialogue.classList.add('hidden');mode='explore';}
 function toast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');toastTimer=2.2;}
 const battleSystem=createBattleSystem(renderer,hero,root);
+
+let currentWorkspace='title';
+let suspendedMode='explore';
+const workspaceScreens={
+ title:document.querySelector('#title-screen'),
+ play:root,
+ devmode:document.querySelector('#devmode-screen')
+};
+function switchWorkspace(next){
+ if(!workspaceScreens[next]||next===currentWorkspace)return;
+ if(currentWorkspace==='play'&&next!=='play')suspendedMode=mode;
+ if(next==='play'&&currentWorkspace!=='play')mode=suspendedMode||'explore';
+ currentWorkspace=next;
+ for(const [name,screen] of Object.entries(workspaceScreens)){
+  screen.classList.toggle('active',name===next);
+ }
+}
+document.querySelector('#launch-game').addEventListener('click',()=>switchWorkspace('play'));
+document.querySelector('#launch-devmode').addEventListener('click',()=>switchWorkspace('devmode'));
+document.querySelector('#play-devmode').addEventListener('click',()=>switchWorkspace('devmode'));
+document.querySelector('#dev-play').addEventListener('click',()=>switchWorkspace('play'));
+document.querySelector('#dev-home').addEventListener('click',()=>switchWorkspace('title'));
+
+const devSections={
+ overview:{label:"VUE D'ENSEMBLE",html:document.querySelector('#dev-content').innerHTML},
+ characters:{label:'PERSONNAGES',description:'Héros, partenaires et personnages importants.',status:'La base de données des personnages sera connectée ici.',icon:'♟'},
+ items:{label:'OBJETS',description:'Consommables, équipements, badges et objets de quête.',status:'La base de données des objets sera connectée ici.',icon:'✦'},
+ enemies:{label:'ADVERSAIRES',description:'Ennemis, statistiques, attaques et comportements de combat.',status:'Le Gribouilleur du prototype sera intégré à cette base.',icon:'⚔'},
+ npcs:{label:'PNJ',description:'Habitants du monde, dialogues, conditions et interactions.',status:'Le PNJ du Village des Pages sera intégré à cette base.',icon:'☻'},
+ quests:{label:'QUÊTES',description:'Objectifs, étapes, conditions de progression et récompenses.',status:'Aucune quête n’est encore enregistrée.',icon:'▤'},
+ world:{label:'MONDE & ZONES',description:'Scènes, cartes, lieux, points d’intérêt et transitions.',status:'Les outils de création du monde seront regroupés ici.',icon:'▧'},
+ settings:{label:'PARAMÈTRES',description:'Réglages globaux du projet et préférences du DevMode.',status:'Les paramètres du projet seront centralisés ici.',icon:'⚙'}
+};
+function showDevSection(key){
+ const section=devSections[key]||devSections.overview;
+ document.querySelector('#dev-current-section').textContent=section.label;
+ document.querySelectorAll('.dev-nav').forEach(button=>button.classList.toggle('active',button.dataset.section===key));
+ if(key==='overview'){document.querySelector('#dev-content').innerHTML=section.html;bindDevCards();return;}
+ document.querySelector('#dev-content').innerHTML=`
+  <div class="dev-page-heading"><div><p class="eyebrow">BASE DE DONNÉES / OUTILS</p><h2>${section.label.charAt(0)+section.label.slice(1).toLowerCase()}</h2><p>${section.description}</p></div><div class="dev-page-icon">${section.icon}</div></div>
+  <div class="dev-empty-state"><div class="empty-icon">${section.icon}</div><h3>Espace prêt à être construit</h3><p>${section.status}</p><small>Cette rubrique est créée dans l’interface. La gestion et la sauvegarde des données seront ajoutées dans une prochaine étape.</small></div>`;
+}
+function bindDevCards(){
+ document.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>showDevSection(button.dataset.section)));
+}
+document.querySelectorAll('.dev-nav').forEach(button=>button.addEventListener('click',()=>showDevSection(button.dataset.section)));
+bindDevCards();
 function startBattle(){
  mode='battle';
  ui.battle.classList.remove('hidden');
