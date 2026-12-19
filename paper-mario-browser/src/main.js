@@ -146,7 +146,7 @@ document.querySelector('#dev-refresh').addEventListener('click',()=>{const url=n
 
 const gameDatabase={
  characters:[
-  {name:'Mario',type:'Héros',stats:[['PC','5'],['PF','5'],['PB','3'],['Niveau','1'],['EXP','0 / 100'],['Soleils','0'],['Attaque','1'],['Défense','0'],['Pièces','0 / 999']]}
+  {name:'Mario',type:'Héros',stats:[['PC','À définir'],['PF','À définir'],['PB','À définir'],['Niveau','1'],['EXP','0 / 100'],['Soleils','0'],['Attaque','À définir'],['Défense','À définir'],['Pièces','0 / 999']]}
  ],
  items:[],
  enemies:[
