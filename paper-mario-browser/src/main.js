@@ -142,17 +142,56 @@ document.querySelector('#launch-devmode').addEventListener('click',()=>switchWor
 document.querySelector('#play-devmode').addEventListener('click',()=>switchWorkspace('devmode'));
 document.querySelector('#dev-play').addEventListener('click',()=>switchWorkspace('play'));
 document.querySelector('#dev-home').addEventListener('click',()=>switchWorkspace('title'));
+document.querySelector('#dev-refresh').addEventListener('click',()=>{const url=new URL(window.location.href);url.searchParams.set('refresh',Date.now().toString());window.location.replace(url.toString());});
 
+const gameDatabase={
+ characters:[
+  {name:'Mario',type:'Héros',stats:[['PC','5'],['PF','5'],['PB','3'],['Niveau','1'],['EXP','0 / 100'],['Soleils','0'],['Attaque','1'],['Défense','0'],['Pièces','0 / 999']]}
+ ],
+ items:[],
+ enemies:[
+  {name:'Goomba',stats:[['PC','2'],['Attaque','1'],['Défense','0'],['EXP obtenue','1'],['Pièces','0 à 3']],carried:null,loot:[]},
+  {name:'Bandit',stats:[['PC','?'],['Attaque','?'],['Défense','?'],['EXP obtenue','À définir'],['Pièces','2 à 6']],carried:null,loot:[],special:'Rend 50 % des pièces volées pendant le combat si Mario le vainc avant sa fuite.'},
+  {name:'Gribouilleur',stats:[['PC','4 (prototype)'],['Attaque','1 (prototype)'],['Défense','0'],['EXP obtenue','À définir'],['Pièces','0 à 0 (provisoire)']],carried:null,loot:[]}
+ ],
+ npcs:[],quests:[]
+};
 const devSections={
  overview:{label:"VUE D'ENSEMBLE",html:document.querySelector('#dev-content').innerHTML},
- characters:{label:'PERSONNAGES',description:'Héros, partenaires et personnages importants.',status:'La base de données des personnages sera connectée ici.',icon:'♟'},
- items:{label:'OBJETS',description:'Consommables, équipements, badges et objets de quête.',status:'La base de données des objets sera connectée ici.',icon:'✦'},
- enemies:{label:'ADVERSAIRES',description:'Ennemis, statistiques, attaques et comportements de combat.',status:'Le Gribouilleur du prototype sera intégré à cette base.',icon:'⚔'},
- npcs:{label:'PNJ',description:'Habitants du monde, dialogues, conditions et interactions.',status:'Le PNJ du Village des Pages sera intégré à cette base.',icon:'☻'},
- quests:{label:'QUÊTES',description:'Objectifs, étapes, conditions de progression et récompenses.',status:'Aucune quête n’est encore enregistrée.',icon:'▤'},
- world:{label:'MONDE & ZONES',description:'Scènes, cartes, lieux, points d’intérêt et transitions.',status:'Les outils de création du monde seront regroupés ici.',icon:'▧'},
- settings:{label:'PARAMÈTRES',description:'Réglages globaux du projet et préférences du DevMode.',status:'Les paramètres du projet seront centralisés ici.',icon:'⚙'}
+ characters:{label:'PERSONNAGES',description:'Statistiques du héros et de ses partenaires.',icon:'♟'},
+ items:{label:'OBJETS',description:'Catalogue des objets, équipements et badges.',icon:'✦'},
+ enemies:{label:'ADVERSAIRES',description:'Statistiques, butin et comportements des ennemis.',icon:'⚔'},
+ npcs:{label:'PNJ',description:'Habitants du monde, dialogues, conditions et interactions.',icon:'☻'},
+ quests:{label:'QUÊTES',description:'Objectifs, étapes, conditions de progression et récompenses.',icon:'▤'},
+ world:{label:'MONDE & ZONES',description:'Scènes, cartes, lieux, points d’intérêt et transitions.',icon:'▧'},
+ settings:{label:'PARAMÈTRES',description:'Réglages globaux du projet et préférences du DevMode.',icon:'⚙'}
 };
+function renderStatGrid(stats){
+ return '<div class="dev-stat-grid">'+stats.map(([label,value])=>'<div class="dev-stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>';
+}
+function renderEntityCard(entity){
+ return '<article class="dev-entity-card"><div class="dev-entity-title"><h3>'+entity.name+'</h3><span>'+((entity.type)||'Ennemi')+'</span></div>'+renderStatGrid(entity.stats)+
+ (entity.special?'<p class="dev-special-rule"><b>Règle spéciale</b>'+entity.special+'</p>':'')+
+ (entity.carried?'<p class="dev-rule-line"><b>Objet porté :</b> '+entity.carried+'</p>':'')+
+ (entity.loot?'<div class="dev-loot-block"><b>Table de loot classique</b><p>'+(entity.loot.length?entity.loot.join(' · '):'Aucun objet défini pour le moment.')+'</p><p class="dev-rule-line">Cette table est indépendante de l’objet porté.</p></div>':'')+
+ '</article>';
+}
+function renderDatabase(key,section){
+ const data=gameDatabase[key];
+ if(data){
+  if(key==='characters'){
+   return '<div class="dev-info-note"><b>Progression de Mario</b><p>100 EXP sont nécessaires par niveau. Niveau maximum : 99. Les Soleils servent à améliorer les partenaires et leur quantité totale dépend du contenu du jeu.</p><p>Chaque badge équipé consomme des PB ; le coût total équipé ne peut pas dépasser les PB de Mario.</p></div>'+
+   data.map(renderEntityCard).join('')+
+   '<div class="dev-empty-state compact"><h3>Partenaires</h3><p>Aucun partenaire n’est encore enregistré. Leurs futures fiches utiliseront PC, PF, Niveau, Attaque et Défense.</p></div>';
+  }
+  if(key==='enemies'){
+   return data.map(renderEntityCard).join('')+
+   '<div class="dev-info-note"><b>Règles de butin</b><p>Les objets de la table de loot classique et l’objet porté sont deux sources indépendantes. Les doublons sont autorisés : un même objet peut donc tomber depuis les deux sources.</p><p>Si l’ennemi est vaincu avant d’avoir utilisé son objet porté, celui-ci a 33 % de chances d’être obtenu en fin de combat. L’objet porté n’est pas encore renseigné pour les exemples.</p><p>Les pièces sont une récompense séparée, définie par une fourchette minimale et maximale. Mario ne peut en conserver que 999 au maximum.</p></div>';
+  }
+  return data.length?data.map(renderEntityCard).join(''):'<div class="dev-empty-state"><div class="empty-icon">'+section.icon+'</div><h3>Base encore vide</h3><p>'+section.description+'</p><small>Les fiches pourront être ajoutées dans une prochaine étape.</small></div>';
+ }
+ return '<div class="dev-empty-state"><div class="empty-icon">'+section.icon+'</div><h3>Espace prêt à être construit</h3><p>'+section.description+'</p><small>Cette rubrique sera développée ensuite.</small></div>';
+}
 function showDevSection(key){
  const section=devSections[key]||devSections.overview;
  document.querySelector('#dev-current-section').textContent=section.label;
@@ -160,7 +199,7 @@ function showDevSection(key){
  if(key==='overview'){document.querySelector('#dev-content').innerHTML=section.html;bindDevCards();return;}
  document.querySelector('#dev-content').innerHTML=`
   <div class="dev-page-heading"><div><p class="eyebrow">BASE DE DONNÉES / OUTILS</p><h2>${section.label.charAt(0)+section.label.slice(1).toLowerCase()}</h2><p>${section.description}</p></div><div class="dev-page-icon">${section.icon}</div></div>
-  <div class="dev-empty-state"><div class="empty-icon">${section.icon}</div><h3>Espace prêt à être construit</h3><p>${section.status}</p><small>Cette rubrique est créée dans l’interface. La gestion et la sauvegarde des données seront ajoutées dans une prochaine étape.</small></div>`;
+  <div class="dev-database-list">${renderDatabase(key,section)}</div>`;
 }
 function bindDevCards(){
  document.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>showDevSection(button.dataset.section)));
