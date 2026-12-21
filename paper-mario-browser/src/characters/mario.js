@@ -77,7 +77,7 @@ export function createMario() {
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const height = Math.max(size.y, 0.001);
-      const modelScale = 0.85 / height;
+      const modelScale = 0.42 / height;
       model.scale.setScalar(modelScale);
 
       // Centre le modèle et mémorise sa hauteur de base pour que le cycle de marche
