@@ -18,10 +18,18 @@ function textureDataUrl(bytes, filename) {
   return `data:${mime};base64,${bytesToBase64(bytes)}`;
 }
 
+function findPoseNode(pivots, names) {
+  for (const name of names) {
+    const node = pivots[name];
+    if (node && !node.isMesh) return node;
+  }
+  return null;
+}
+
 export function createMario() {
   const group = new THREE.Group();
   group.name = 'Mario (modèle Paper Mario: The Thousand-Year Door)';
-  const state = { model: null, pivots: {}, bases: {}, handMeshes: [], ready: false, failed: false, baseY: 0 };
+  const state = { model: null, pivots: {}, bases: {}, handMeshes: [], poseNodes: {}, ready: false, failed: false, baseY: 0 };
   const loader = new ColladaLoader();
 
   const ready = fetch(ARCHIVE_URL)
@@ -62,8 +70,6 @@ export function createMario() {
               material.map.premultiplyAlpha = false;
               material.map.needsUpdate = true;
             }
-            // Textures découpées : les pixels transparents ne doivent jamais
-            // écrire dans le depth buffer et provoquer des scintillements.
             material.transparent = false;
             material.alphaTest = 0.08;
             material.depthWrite = true;
@@ -87,18 +93,20 @@ export function createMario() {
       });
 
       // Les éléments contextuels ne font pas partie de la pose neutre.
-      // Les larmes restent masquées hors de leur animation dédiée ; le modèle
-      // de marteau est masqué au repos pour ne pas flotter à côté du personnage.
       model.traverse(object => {
         if (/^(namida|tears?)$/i.test(object.name)) object.visible = false;
         if (/^Hammer$/i.test(object.name)) object.visible = false;
-        // Body est le doublon statique complet qui recouvre les pièces articulées.
         if (/^Body$/i.test(object.name) && object.isMesh) object.visible = false;
       });
 
-      // Les plans du modèle original sont déjà orientés vers l'avant.
-      // Une rotation de 90° les mettait de profil, donc presque sur la tranche
-      // depuis la caméra du jeu. On conserve ici l'orientation native.
+      // On récupère les pivots d'articulation, pas les maillages eux-mêmes :
+      // cela évite de faire tourner les textures autour de leur propre centre.
+      state.poseNodes.leftArm = findPoseNode(state.pivots, ['locator_L_arem', 'L_Arme']);
+      state.poseNodes.rightArm = findPoseNode(state.pivots, ['locator_R_arem', 'R_Arme']);
+      state.poseNodes.leftLeg = findPoseNode(state.pivots, ['locator_L_foot', 'L_Foot_anim', 'L_foot_anim']);
+      state.poseNodes.rightLeg = findPoseNode(state.pivots, ['locator_R_foot', 'R_Foot_anim', 'R_foot_anim']);
+      state.poseNodes.footAnimator = findPoseNode(state.pivots, ['Foot_anim']);
+
       model.rotation.set(0, 0, 0);
       model.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(model);
@@ -106,9 +114,6 @@ export function createMario() {
       const height = Math.max(size.y, 0.001);
       const modelScale = 0.05 / height;
       model.scale.setScalar(modelScale);
-
-      // Centre le modèle et mémorise sa hauteur de base pour que le cycle de marche
-      // ne réinitialise pas son placement au sol.
       model.position.set(
         -(bounds.min.x + bounds.max.x) * 0.5 * modelScale,
         -bounds.min.y * modelScale,
@@ -132,18 +137,43 @@ export function createMario() {
     get failed() { return state.failed; },
     update(time, moving, jumping) {
       if (!state.ready || !state.model) return;
-      const swing = moving ? Math.sin(time * 11.5) * 0.16 : 0;
-      const leftArm = state.pivots.locator_L_arem;
-      const rightArm = state.pivots.locator_R_arem;
-      const foot = state.pivots.Foot_anim;
-      if (leftArm) leftArm.rotation.z = state.bases.locator_L_arem.z + swing;
-      if (rightArm) rightArm.rotation.z = state.bases.locator_R_arem.z - swing;
-      if (foot) foot.rotation.x = state.bases.Foot_anim.x + (moving ? swing * 0.35 : 0);
-      if (state.pivots.Head) {
-        state.pivots.Head.rotation.x = state.bases.Head.x + Math.sin(time * 2.4) * 0.018;
+
+      const walkPhase = time * 10.5;
+      const stride = moving ? Math.sin(walkPhase) : 0;
+      const armSwing = moving ? 0.42 : 0;
+      const legSwing = moving ? 0.34 : 0;
+
+      const setZ = (node, baseName, amount) => {
+        if (!node) return;
+        const base = state.bases[baseName] || { z: node.rotation.z };
+        node.rotation.z = base.z + amount;
+      };
+
+      // Bras opposés aux jambes : chaque côté avance pendant que l'autre recule.
+      setZ(state.poseNodes.leftArm, state.poseNodes.leftArm?.name, stride * armSwing);
+      setZ(state.poseNodes.rightArm, state.poseNodes.rightArm?.name, -stride * armSwing);
+      setZ(state.poseNodes.leftLeg, state.poseNodes.leftLeg?.name, -stride * legSwing);
+      setZ(state.poseNodes.rightLeg, state.poseNodes.rightLeg?.name, stride * legSwing);
+
+      // Certains exports du modèle regroupent les pieds sous un pivot commun.
+      // On ne l'anime que si aucun pivot de jambe séparé n'a été trouvé.
+      if (state.poseNodes.footAnimator && !state.poseNodes.leftLeg && !state.poseNodes.rightLeg) {
+        const base = state.bases[state.poseNodes.footAnimator.name];
+        state.poseNodes.footAnimator.rotation.z = base.z + (moving ? stride * 0.12 : 0);
       }
-      const bob = moving ? Math.abs(Math.sin(time * 11.5)) * 0.018 : 0;
-      state.model.position.y = state.baseY + bob + (jumping ? 0.025 : 0);
+
+      // Attente : respiration discrète et petit redressement occasionnel
+      // sur la pointe des pieds, puis retour à la pose neutre.
+      const idlePulse = Math.pow(Math.max(0, Math.sin(time * 0.78 - 1.1)), 10);
+      const idleBreath = moving ? 0 : Math.sin(time * 2.1) * 0.008;
+      const toeRise = moving ? 0 : idlePulse * 0.006;
+      if (state.pivots.Head) {
+        const base = state.bases.Head;
+        state.pivots.Head.rotation.x = base.x + Math.sin(time * 2.1) * 0.012;
+      }
+
+      const walkBob = moving ? Math.abs(Math.sin(walkPhase)) * 0.003 : 0;
+      state.model.position.y = state.baseY + idleBreath + toeRise + walkBob + (jumping ? 0.025 : 0);
     }
   };
 }
