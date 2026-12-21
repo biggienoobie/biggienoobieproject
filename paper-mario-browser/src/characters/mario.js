@@ -21,7 +21,7 @@ function textureDataUrl(bytes, filename) {
 export function createMario() {
   const group = new THREE.Group();
   group.name = 'Mario (modèle Paper Mario: The Thousand-Year Door)';
-  const state = { model: null, pivots: {}, bases: {}, ready: false, failed: false, baseY: 0 };
+  const state = { model: null, pivots: {}, bases: {}, handMeshes: [], ready: false, failed: false, baseY: 0 };
   const loader = new ColladaLoader();
 
   const ready = fetch(ARCHIVE_URL)
@@ -62,15 +62,21 @@ export function createMario() {
               material.map.premultiplyAlpha = false;
               material.map.needsUpdate = true;
             }
-            // Les textures du modèle sont des découpes PNG avec canal alpha.
-            // Le rendu alpha-test conserve les contours nets et laisse les plans
-            // transparents se superposer sans afficher leurs rectangles.
+            // Textures découpées : les pixels transparents ne doivent jamais
+            // écrire dans le depth buffer et provoquer des scintillements.
             material.transparent = false;
             material.alphaTest = 0.08;
             material.depthWrite = true;
+            material.polygonOffset = true;
+            material.polygonOffsetFactor = -1;
+            material.polygonOffsetUnits = -1;
             material.side = THREE.DoubleSide;
             material.needsUpdate = true;
           });
+          if (/^(L_Hand|R_Hand)$/i.test(object.name)) {
+            object.renderOrder = 20;
+            state.handMeshes.push(object);
+          }
         }
         if (object.name) {
           state.pivots[object.name] = object;
@@ -78,6 +84,16 @@ export function createMario() {
             x: object.rotation.x, y: object.rotation.y, z: object.rotation.z
           };
         }
+      });
+
+      // Les éléments contextuels ne font pas partie de la pose neutre.
+      // Les larmes restent masquées hors de leur animation dédiée ; le modèle
+      // de marteau est masqué au repos pour ne pas flotter à côté du personnage.
+      model.traverse(object => {
+        if (/^(namida|tears?)$/i.test(object.name)) object.visible = false;
+        if (/^Hammer$/i.test(object.name)) object.visible = false;
+        // Body est le doublon statique complet qui recouvre les pièces articulées.
+        if (/^Body$/i.test(object.name) && object.isMesh) object.visible = false;
       });
 
       // Les plans du modèle original sont déjà orientés vers l'avant.
