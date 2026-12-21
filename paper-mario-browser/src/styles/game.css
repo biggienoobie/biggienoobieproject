@@ -103,3 +103,36 @@
 .dev-loot-block .dev-rule-line{border:0;background:transparent;padding:0}
 .dev-empty-state.compact{padding:22px;margin-top:0}
 @media(max-width:600px){.dev-entity-card,.dev-info-note{padding:13px}.dev-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-entity-title h3{font-size:15px}}
+
+/* Editable DevMode database cards, 3D previews and pending-entry editor */
+.dev-toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:17px 0}
+.dev-toolbar button,.dev-card-actions button{border:0;border-radius:8px;padding:10px 14px;font:900 11px Nunito;cursor:pointer}
+.dev-create-button{background:#c95e4d;color:#fff;box-shadow:0 3px 0 #914437}
+.dev-export-button{background:#638b9b;color:#fff;box-shadow:0 3px 0 #426473}
+.dev-entity-layout{display:grid;grid-template-columns:170px minmax(0,1fr);gap:17px;align-items:start}
+.dev-preview-wrap{overflow:hidden;border:1px solid #e6d9c6;border-radius:9px;background:#eee4d2;text-align:center}
+.dev-model-preview{display:block;width:100%;height:145px}
+.dev-preview-wrap small{display:block;padding:6px;color:#a38b70;font-size:8px;font-weight:900;letter-spacing:.15em}
+.dev-entity-details{min-width:0}
+.dev-entity-title{align-items:flex-start}
+.dev-entity-title>div:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dev-card-actions button{background:#eee1cc;color:#76543e;padding:8px 11px}
+.pending-tag{padding:4px 7px;border-radius:20px;background:#f4dfaa;color:#8d642e;font-size:8px;font-style:normal;font-weight:900}
+.dev-entity-description{margin:8px 0;color:#8b745b;font-size:12px;line-height:1.5}
+.dev-editor-overlay{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:16px;background:#241c18a8;overflow:auto}
+.dev-editor{width:min(650px,100%);max-height:min(90vh,850px);overflow:auto;padding:22px;border:2px solid #fff;border-radius:14px;background:#faf4e8;box-shadow:0 12px 45px #21170f66}
+.dev-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dev-editor-head h3{margin:0;color:#594333;font-size:22px}
+.editor-close{width:34px;height:34px;border:0;border-radius:50%;background:#eadbc4;color:#6d503a;font-size:22px;cursor:pointer}
+.dev-editor-hint{margin:12px 0 17px;color:#8b745b;font-size:12px;line-height:1.5}
+.dev-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dev-form-field{display:grid;gap:6px;color:#866d52;font-size:10px;font-weight:900}
+.dev-form-field.full{grid-column:1/-1}
+.dev-form-field input,.dev-form-field select,.dev-form-field textarea{width:100%;min-width:0;padding:10px;border:1px solid #d9c8ae;border-radius:7px;background:#fffdf8;color:#594333;font:600 13px Nunito;outline-color:#c95e4d}
+.dev-form-field textarea{resize:vertical}
+.dev-editor-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.dev-editor-actions button{padding:10px 16px;border:0;border-radius:8px;font:900 11px Nunito;cursor:pointer}
+.editor-cancel{background:#e8ddcc;color:#765b43}.editor-save{background:#c95e4d;color:#fff}
+#dev-toast{position:fixed;z-index:120;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:calc(100% - 24px);padding:12px 17px;border-radius:9px;background:#493b35;color:#fff3dc;font-size:12px;font-weight:900;box-shadow:0 5px 20px #0003;transition:.2s}
+#dev-toast.visible{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){.dev-entity-layout{grid-template-columns:112px minmax(0,1fr);gap:10px}.dev-model-preview{height:122px}.dev-entity-card{padding:12px}.dev-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-stat{padding:8px}.dev-stat strong{font-size:12px}.dev-entity-title h3{font-size:14px}.dev-card-actions button{padding:7px 8px;font-size:9px}.dev-editor{padding:16px}.dev-form-grid{grid-template-columns:1fr;gap:10px}.dev-form-field.full{grid-column:auto}.dev-toolbar button{flex:1;min-width:135px}}
