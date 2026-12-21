@@ -42,7 +42,7 @@ for(let i=0;i<8;i++){const peb=box(.34,.035,.28,'#b99b70',(i%2?1:-1)*1.5,.13,-10
 for(const p of [[-8,-8,1.1],[8,-7,1.2],[-8,1,1],[8,3,1.15],[-7,9,1.3],[7,10,1.1],[-4,-11,.8],[5,-12,.8]])tree(...p);
 for(const p of [[-5,-5,'#f1d27b'],[5,-3,'#e7a2a0'],[-6,5,'#f1d27b'],[6,7,'#e7a2a0'],[-3,10,'#fff0c1'],[3,-10,'#fff0c1']])flower(...p);
 const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,.4,'#a96e50',1.6,1.5,-9,arch);box(3.5,.35,.4,'#a96e50',0,3,-9,arch);box(2.8,.12,.48,'#e8c77d',0,3.23,-9,arch);scene.add(arch);
-// Mario 2D articulé dans le monde 3D : chaque pièce est une surface sans épaisseur.
+// Mario de profil : surfaces papier articulées, avec profondeur réservée au tri avant/arrière.
 const HERO_GROUND_Y=.05;
 const hero=new THREE.Group();
 const marioBody=new THREE.Group();hero.add(marioBody);
@@ -53,9 +53,9 @@ function marioPiece(parent,points,color,z=.08){
  shape.closePath();
  const geo=new THREE.ShapeGeometry(shape);
  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
- mesh.position.z=z;mesh.renderOrder=Math.round(z*100);parent.add(mesh);
+ mesh.position.z=z;mesh.renderOrder=Math.round(z*100)+20;parent.add(mesh);
  const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,1),darkLine);
- outline.position.z=z+.002;outline.renderOrder=Math.round(z*100)+1;parent.add(outline);
+ outline.position.z=z+.002;outline.renderOrder=Math.round(z*100)+21;parent.add(outline);
  return mesh;
 }
 function marioOval(parent,x,y,rx,ry,color,z=.15){
@@ -68,58 +68,59 @@ function marioOval(parent,x,y,rx,ry,color,z=.15){
  return g;
 }
 const legs=[],arms=[];
-for(const side of [-1,1]){
- const hip=new THREE.Group();hip.position.set(side*.15,.54,.16);marioBody.add(hip);
- marioPiece(hip,[[-.105,.02],[.105,.02],[.12,-.22],[.09,-.34],[-.09,-.34],[-.12,-.22]],'#1762b9',.01);
- const ankle=new THREE.Group();ankle.position.set(0,-.31,.025);hip.add(ankle);
- marioOval(ankle,side*.025,-.075,.19,.105,'#68402d',.04);
- marioOval(ankle,side*.025,-.045,.16,.065,'#95603d',.055);
- legs.push({hip,ankle,side});
-}
-// Torse rigide : pull rouge et salopette bleue, sans articulation.
-marioPiece(marioBody,[[-.29,.48],[-.34,.88],[-.29,1.22],[-.2,1.34],[.2,1.34],[.29,1.22],[.34,.88],[.29,.48],[0,.4]],'#df3034',.18);
-marioPiece(marioBody,[[-.27,.99],[-.2,1.16],[.2,1.16],[.27,.99],[.23,.57],[.12,.49],[-.12,.49],[-.23,.57]],'#1762b9',.23);
-marioPiece(marioBody,[[-.23,1.28],[-.18,1.36],[-.1,1.36],[-.04,1.12],[-.15,1.08]],'#1762b9',.26);
-marioPiece(marioBody,[[.23,1.28],[.18,1.36],[.1,1.36],[.04,1.12],[.15,1.08]],'#1762b9',.26);
-marioOval(marioBody,-.105,1.08,.045,.045,'#f4c84c',.29);
-marioOval(marioBody,.105,1.08,.045,.045,'#f4c84c',.29);
-// Bras : épaule et coude indépendants, manches rouges et poings blancs.
-for(const side of [-1,1]){
- const shoulder=new THREE.Group();shoulder.position.set(side*.29,1.12,.3);marioBody.add(shoulder);
- marioPiece(shoulder,[[-.075,.04],[.075,.04],[side*.14,-.12],[side*.12,-.24],[-side*.015,-.27],[-side*.09,-.16]],'#df3034',.01);
- const elbow=new THREE.Group();elbow.position.set(side*.085,-.22,.025);shoulder.add(elbow);
- marioPiece(elbow,[[-.075,.08],[.075,.08],[side*.08,-.13],[side*.045,-.22],[-.07,-.19]],'#df3034',.015);
- marioOval(elbow,side*.025,-.235,.105,.105,'#fff8ed',.06);
- marioOval(elbow,side*.075,-.25,.045,.055,'#fff8ed',.075);
- arms.push({shoulder,elbow,side});
-}
-// Tête : pivot unique à sa base ; visage, nez, moustache et casquette solidaires.
-const head=new THREE.Group();head.position.set(0,1.48,.34);marioBody.add(head);
-marioOval(head,0,.24,.34,.37,'#efbd91',.02);
-marioOval(head,-.285,.22,.075,.105,'#efbd91',.025);
-marioOval(head,.285,.22,.075,.105,'#efbd91',.025);
-// Yeux larges, blancs, avec pupilles orientées vers l'avant.
-marioOval(head,-.12,.32,.105,.155,'#fff8e9',.09);
-marioOval(head,.105,.32,.105,.155,'#fff8e9',.09);
-marioOval(head,-.09,.305,.043,.09,'#252321',.105);
-marioOval(head,.135,.305,.043,.09,'#252321',.105);
-marioOval(head,-.105,.35,.018,.035,'#ffffff',.12);
-marioOval(head,.12,.35,.018,.035,'#ffffff',.12);
-// Nez proéminent et moustache emblématique, dessinés en aplats.
-marioOval(head,.015,.12,.145,.12,'#e9a77d',.14);
-marioPiece(head,[[-.25,.045],[-.22,.105],[-.12,.09],[-.045,.025],[.025,.07],[.1,.105],[.2,.085],[.25,.025],[.19,-.015],[.09,-.005],[.015,-.06],[-.07,-.025],[-.18,-.045]],'#49302b',.16);
-// Casquette rouge et visière.
-marioPiece(head,[[-.32,.48],[-.29,.66],[-.16,.78],[.12,.8],[.29,.67],[.34,.49],[.2,.43],[-.12,.43]],'#df3034',.18);
-marioOval(head,.02,.47,.35,.075,'#ed3b3d',.2);
-marioOval(head,-.015,.66,.085,.055,'#f3d9bd',.21);
+// Les membres éloignés sont placés derrière le torse (z négatif), les membres proches devant.
+const farLeg=new THREE.Group();farLeg.position.set(-.035,.52,-.055);marioBody.add(farLeg);
+marioPiece(farLeg,[[-.075,.02],[.075,.02],[.085,-.2],[.045,-.34],[-.07,-.34],[-.09,-.2]],'#15539f',0);
+const farAnkle=new THREE.Group();farAnkle.position.set(.025,-.31,.005);farLeg.add(farAnkle);
+marioPiece(farAnkle,[[-.12,-.07],[.13,-.07],[.17,-.15],[.1,-.2],[-.15,-.18]],'#68402d',.01);
+legs.push({hip:farLeg,ankle:farAnkle,side:-1});
+const nearLeg=new THREE.Group();nearLeg.position.set(.085,.52,.19);marioBody.add(nearLeg);
+marioPiece(nearLeg,[[-.085,.02],[.09,.02],[.105,-.2],[.065,-.34],[-.065,-.34],[-.1,-.2]],'#1762b9',0);
+const nearAnkle=new THREE.Group();nearAnkle.position.set(.025,-.31,.015);nearLeg.add(nearAnkle);
+marioPiece(nearAnkle,[[-.12,-.07],[.16,-.07],[.2,-.14],[.12,-.2],[-.15,-.18]],'#68402d',.02);
+marioPiece(nearAnkle,[[-.08,-.075],[.13,-.075],[.16,-.12],[.08,-.15],[-.1,-.14]],'#95603d',.03);
+legs.push({hip:nearLeg,ankle:nearAnkle,side:1});
+// Torse étroit vu de profil, rigide et sans articulation.
+marioPiece(marioBody,[[-.18,.48],[-.22,.84],[-.19,1.18],[-.12,1.3],[.13,1.3],[.2,1.15],[.22,.82],[.16,.48],[0,.4]],'#df3034',.08);
+marioPiece(marioBody,[[-.17,.98],[-.12,1.13],[.13,1.13],[.18,.96],[.14,.57],[.08,.49],[-.1,.49],[-.15,.58]],'#1762b9',.12);
+marioPiece(marioBody,[[-.12,1.27],[-.08,1.34],[.02,1.34],[.09,1.08],[-.04,1.06]],'#1762b9',.15);
+marioOval(marioBody,-.015,1.07,.04,.04,'#f4c84c',.17);
+// Bras : bras arrière complet derrière le corps, bras avant devant ; chacun garde épaule et coude.
+const backShoulder=new THREE.Group();backShoulder.position.set(-.12,1.12,-.07);marioBody.add(backShoulder);
+marioPiece(backShoulder,[[-.06,.04],[.06,.04],[.12,-.13],[.08,-.23],[-.055,-.19]],'#b9252b',0);
+const backElbow=new THREE.Group();backElbow.position.set(.06,-.19,0);backShoulder.add(backElbow);
+marioPiece(backElbow,[[-.055,.06],[.055,.06],[.07,-.13],[-.04,-.2],[-.09,-.12]],'#b9252b',.005);
+marioOval(backElbow,.015,-.22,.075,.08,'#e8e1d7',.015);
+arms.push({shoulder:backShoulder,elbow:backElbow,side:-1});
+const frontShoulder=new THREE.Group();frontShoulder.position.set(.16,1.12,.2);marioBody.add(frontShoulder);
+marioPiece(frontShoulder,[[-.065,.04],[.07,.04],[.15,-.12],[.12,-.23],[-.015,-.24],[-.09,-.13]],'#df3034',0);
+const frontElbow=new THREE.Group();frontElbow.position.set(.11,-.2,.015);frontShoulder.add(frontElbow);
+marioPiece(frontElbow,[[-.065,.07],[.065,.07],[.085,-.1],[.035,-.2],[-.075,-.17]],'#df3034',.005);
+marioOval(frontElbow,.035,-.23,.09,.09,'#fff8ed',.025);
+marioOval(frontElbow,.085,-.245,.04,.045,'#fff8ed',.04);
+arms.push({shoulder:frontShoulder,elbow:frontElbow,side:1});
+// Tête de profil, solidaire d'un seul pivot à sa base. Mario regarde vers la droite par défaut.
+const head=new THREE.Group();head.position.set(.015,1.43,.16);marioBody.add(head);
+marioOval(head,-.015,.22,.275,.34,'#efbd91',.01);
+marioOval(head,-.24,.2,.055,.085,'#efbd91',.015);
+marioOval(head,.16,.29,.075,.14,'#fff8e9',.07);
+marioOval(head,.19,.28,.032,.085,'#252321',.085);
+marioOval(head,.18,.33,.014,.025,'#ffffff',.095);
+// Nez pointant franchement vers l'avant ; moustache latérale sous le nez.
+marioPiece(head,[[.13,.19],[.27,.17],[.37,.1],[.31,.035],[.17,.055]],'#e9a77d',.11);
+marioPiece(head,[[-.12,.055],[-.02,.105],[.1,.09],[.19,.035],[.31,.055],[.27,-.015],[.16,-.04],[.08,-.085],[-.03,-.045],[-.14,-.035]],'#49302b',.13);
+// Casquette en silhouette latérale avec visière dirigée vers la droite.
+marioPiece(head,[[-.29,.43],[-.27,.59],[-.16,.72],[.08,.76],[.25,.67],[.29,.54],[.43,.48],[.35,.43],[.12,.4],[-.15,.39]],'#df3034',.15);
+marioPiece(head,[[.04,.47],[.24,.48],[.43,.46],[.37,.41],[.12,.4]],'#ed3b3d',.17);
+marioOval(head,-.015,.65,.065,.045,'#f3d9bd',.18);
 hero.position.set(0,HERO_GROUND_Y,5);scene.add(hero);
 const marioPaperMode={active:true,set(active){this.active=active;marioBody.scale.x=1;marioBody.scale.y=1;marioBody.rotation.y=0;}};
 function animateMario(t,moving,jump){
  const swing=moving?Math.sin(t*12)*.48:0;
- legs.forEach(({hip,ankle,side})=>{hip.rotation.z=side===-1?swing:-swing;ankle.rotation.z=(moving?-swing*.22:0)+(jump?-.12:0);});
+ legs.forEach(({hip,ankle,side})=>{hip.rotation.z=side===-1?swing*.72:-swing*.72;ankle.rotation.z=(moving?-swing*.18:0)+(jump?-.12:0);});
  arms.forEach(({shoulder,elbow,side})=>{
-  shoulder.rotation.z=(side===-1?-.36:.36)+(-swing*.62)+(jump?-.48:0);
-  elbow.rotation.z=(side===-1?-.16:.16)+(moving?Math.max(0,Math.sin(t*12+side)*.18):0);
+  shoulder.rotation.z=(side===-1?-.22:.28)+(-swing*.58)+(jump?-.42:0);
+  elbow.rotation.z=(side===-1?-.12:.12)+(moving?Math.max(0,Math.sin(t*12+side)*.16):0);
  });
  head.rotation.z=moving?Math.sin(t*6)*.025:0;
  marioBody.position.y=moving?Math.abs(Math.sin(t*12))*.018:0;
