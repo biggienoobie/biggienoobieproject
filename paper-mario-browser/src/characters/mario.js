@@ -70,20 +70,21 @@ export function createMario() {
         }
       });
 
-      // Le rip est exprimé en centimètres. On le ramène à une hauteur de jeu cohérente.
+      // Oriente d'abord le modèle, puis calcule ses dimensions dans son orientation finale.
+      // Une hauteur d'environ 1,45 unité correspond à la taille du héros dans le village.
+      model.rotation.y = Math.PI / 2;
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const height = Math.max(size.y, 0.001);
-      const modelScale = 2.25 / height;
+      const modelScale = 1.45 / height;
       model.scale.setScalar(modelScale);
+
+      // Centre Mario sur l'axe du chemin et pose précisément ses pieds sur le sol.
       model.position.set(
         -(bounds.min.x + bounds.max.x) * 0.5 * modelScale,
         -bounds.min.y * modelScale,
         -(bounds.min.z + bounds.max.z) * 0.5 * modelScale
       );
-
-      // Le modèle original regarde la caméra ; on le tourne de profil vers la droite.
-      model.rotation.y = Math.PI / 2;
       group.add(model);
       state.model = model;
       state.ready = true;
