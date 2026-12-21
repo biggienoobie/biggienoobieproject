@@ -74,10 +74,13 @@ export function createMario() {
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const height = Math.max(size.y, 0.001);
-      model.scale.setScalar(2.25 / height);
-      model.position.x -= (bounds.min.x + bounds.max.x) * 0.5;
-      model.position.y -= bounds.min.y;
-      model.position.z -= (bounds.min.z + bounds.max.z) * 0.5;
+      const modelScale = 2.25 / height;
+      model.scale.setScalar(modelScale);
+      model.position.set(
+        -(bounds.min.x + bounds.max.x) * 0.5 * modelScale,
+        -bounds.min.y * modelScale,
+        -(bounds.min.z + bounds.max.z) * 0.5 * modelScale
+      );
 
       // Le modèle original regarde la caméra ; on le tourne de profil vers la droite.
       model.rotation.y = Math.PI / 2;
