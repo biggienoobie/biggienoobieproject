@@ -184,14 +184,14 @@ function getSyncConfig(){try{return JSON.parse(localStorage.getItem(SYNC_CONFIG_
 function pendingSnapshot(){const pending={};['characters','enemies','npcs','items','badges'].forEach(k=>pending[k]=(gameDatabase[k]||[]).filter(e=>['pending','modified','deleted'].includes(e.status)));return {format:'chroniques-devmode-pending-v1',updatedAt:new Date().toISOString(),processedIds:gameDatabase.processedIds||[],pending};}
 async function syncPending(){
  const cfg=getSyncConfig();if(!cfg.endpoint||!cfg.key)return;
- const response=await fetch(cfg.endpoint.replace(/\\/$/, '')+'/pending',{method:'PUT',headers:{'content-type':'application/json','x-devmode-key':cfg.key},body:JSON.stringify(pendingSnapshot())});
+ const response=await fetch(cfg.endpoint.replace(/\/$/, '')+'/pending',{method:'PUT',headers:{'content-type':'application/json','x-devmode-key':cfg.key},body:JSON.stringify(pendingSnapshot())});
  if(!response.ok)throw new Error('Synchronisation refusée ('+response.status+').');
  const result=await response.json();const count=Object.values(pendingSnapshot().pending).reduce((n,a)=>n+a.length,0);
  const status=document.querySelector('#dev-sync-status');if(status)status.textContent=count?count+' fiche(s) synchronisée(s)':'Synchronisé · aucune fiche en attente';
 }
 async function pullPending(){
  const cfg=getSyncConfig();if(!cfg.endpoint||!cfg.key)return;
- const response=await fetch(cfg.endpoint.replace(/\\/$/, '')+'/pending',{headers:{'x-devmode-key':cfg.key}});
+ const response=await fetch(cfg.endpoint.replace(/\/$/, '')+'/pending',{headers:{'x-devmode-key':cfg.key}});
  if(!response.ok)throw new Error('Lecture distante refusée ('+response.status+').');
  const remote=await response.json();const pending=remote.pending||{};const processed=new Set(remote.processedIds||[]);gameDatabase.processedIds=[...processed];
  for(const key of ['characters','enemies','npcs','items','badges']){
