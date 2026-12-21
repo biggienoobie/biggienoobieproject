@@ -46,6 +46,9 @@ const arch=new THREE.Group();box(.28,3,.4,'#a96e50',-1.6,1.5,-9,arch);box(.28,3,
 const HERO_GROUND_Y=.05;
 const hero=new THREE.Group();
 const marioBody=new THREE.Group();hero.add(marioBody);
+// L'orientation reprend la légère vue trois-quarts du modèle GameCube :
+// le personnage reste tourné vers la droite, mais son plan s'ouvre un peu vers la caméra.
+marioBody.rotation.y=-0.16;
 const darkLine=new THREE.LineBasicMaterial({color:'#3b2925',linewidth:1});
 function marioPiece(parent,points,color,z=.08){
  const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
@@ -100,9 +103,13 @@ marioOval(frontElbow,.035,-.23,.09,.09,'#fff8ed',.025);
 marioOval(frontElbow,.085,-.245,.04,.045,'#fff8ed',.04);
 arms.push({shoulder:frontShoulder,elbow:frontElbow,side:1});
 // Tête de profil, solidaire d'un seul pivot à sa base. Mario regarde vers la droite par défaut.
-const head=new THREE.Group();head.position.set(.015,1.43,.16);marioBody.add(head);
+const head=new THREE.Group();head.position.set(.015,1.43,.16);head.rotation.y=-0.055;marioBody.add(head);
 marioOval(head,-.015,.22,.275,.34,'#efbd91',.01);
 marioOval(head,-.24,.2,.055,.085,'#efbd91',.015);
+// L'œil proche reste dominant ; une fine portion du second apparaît dans l'angle trois-quarts.
+marioOval(head,.075,.30,.034,.105,'#fff8e9',.064);
+marioOval(head,.083,.29,.014,.061,'#252321',.078);
+marioOval(head,.085,.33,.008,.019,'#ffffff',.088);
 marioOval(head,.16,.29,.075,.14,'#fff8e9',.07);
 marioOval(head,.19,.28,.032,.085,'#252321',.085);
 marioOval(head,.18,.33,.014,.025,'#ffffff',.095);
