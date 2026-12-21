@@ -185,7 +185,7 @@ function sendPendingToGitHub(){
  const payload=pendingPayload();
  const count=Object.values(payload.pending).reduce((n,a)=>n+a.length,0);
  if(!count){toastDev('Aucune fiche en attente.');return;}
- const body='## Fiches DevMode à traiter\n\nMerci de traiter les fiches ci-dessous et de mettre à jour les données du jeu. Après traitement, indique les identifiants traités dans une réponse à cette issue.\n\n```json\n'+JSON.stringify(payload,null,2)+'\n```';
+ const body=['## Fiches DevMode à traiter','','Merci de traiter les fiches ci-dessous et de mettre à jour les données du jeu. Après traitement, indique les identifiants traités dans une réponse à cette issue.','','\`\`\`json',JSON.stringify(payload,null,2),'\`\`\`'].join('\n');
  const title='[DevMode] '+count+' fiche(s) à traiter';
  const url='https://github.com/biggienoobie/biggienoobieproject/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
  if(url.length>7500){toastDev('La file est trop volumineuse pour un lien GitHub. Envoie les fiches en plusieurs lots plus petits.');return;}
