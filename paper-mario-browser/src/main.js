@@ -138,8 +138,8 @@ function switchWorkspace(next){
  }
 }
 document.querySelector('#launch-game').addEventListener('click',()=>switchWorkspace('play'));
-document.querySelector('#launch-devmode').addEventListener('click',()=>switchWorkspace('devmode'));
-document.querySelector('#play-devmode').addEventListener('click',()=>switchWorkspace('devmode'));
+document.querySelector('#launch-devmode').addEventListener('click',()=>{switchWorkspace('devmode');pullPending().then(syncPending).catch(()=>{});});
+document.querySelector('#play-devmode').addEventListener('click',()=>{switchWorkspace('devmode');pullPending().then(syncPending).catch(()=>{});});
 document.querySelector('#dev-play').addEventListener('click',()=>switchWorkspace('play'));
 document.querySelector('#dev-home').addEventListener('click',()=>switchWorkspace('title'));
 document.querySelector('#dev-refresh').addEventListener('click',()=>{const url=new URL(window.location.href);url.searchParams.set('refresh',Date.now().toString());window.location.replace(url.toString());});
@@ -181,7 +181,7 @@ function exportPending(){const pending={};['characters','enemies','npcs','items'
 function downloadPending(payload,done){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));a.download='chroniques-fiches-en-attente.json';a.click();URL.revokeObjectURL(a.href);done();}
 const SYNC_CONFIG_KEY='chroniques-devmode-sync-v1';
 function getSyncConfig(){try{return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY)||'{}')}catch{return {}}}
-function pendingSnapshot(){const pending={};['characters','enemies','npcs','items','badges'].forEach(k=>pending[k]=(gameDatabase[k]||[]).filter(e=>['pending','modified','deleted'].includes(e.status)));return {format:'chroniques-devmode-pending-v1',updatedAt:new Date().toISOString(),pending};}
+function pendingSnapshot(){const pending={};['characters','enemies','npcs','items','badges'].forEach(k=>pending[k]=(gameDatabase[k]||[]).filter(e=>['pending','modified','deleted'].includes(e.status)));return {format:'chroniques-devmode-pending-v1',updatedAt:new Date().toISOString(),processedIds:gameDatabase.processedIds||[],pending};}
 async function syncPending(){
  const cfg=getSyncConfig();if(!cfg.endpoint||!cfg.key)return;
  const response=await fetch(cfg.endpoint.replace(/\\/$/, '')+'/pending',{method:'PUT',headers:{'content-type':'application/json','x-devmode-key':cfg.key},body:JSON.stringify(pendingSnapshot())});
@@ -193,8 +193,9 @@ async function pullPending(){
  const cfg=getSyncConfig();if(!cfg.endpoint||!cfg.key)return;
  const response=await fetch(cfg.endpoint.replace(/\\/$/, '')+'/pending',{headers:{'x-devmode-key':cfg.key}});
  if(!response.ok)throw new Error('Lecture distante refusée ('+response.status+').');
- const remote=await response.json();const pending=remote.pending||{};
+ const remote=await response.json();const pending=remote.pending||{};const processed=new Set(remote.processedIds||[]);gameDatabase.processedIds=[...processed];
  for(const key of ['characters','enemies','npcs','items','badges']){
+  const list=gameDatabase[key]||(gameDatabase[key]=[]);for(let i=list.length-1;i>=0;i--){const entry=list[i];if(processed.has(entry.id)&&['pending','modified','deleted'].includes(entry.status)){if(entry.status==='deleted')list.splice(i,1);else entry.status='ready';}}
   for(const entry of (pending[key]||[])){const list=gameDatabase[key]||(gameDatabase[key]=[]);const idx=list.findIndex(x=>x.id===entry.id);if(idx<0)list.push(entry);else if(!['modified','deleted'].includes(list[idx].status))list[idx]=entry;}
  }
  saveDatabase();
