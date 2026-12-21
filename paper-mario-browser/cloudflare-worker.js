@@ -29,12 +29,12 @@ function decodeBase64(value) {
   const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
 }
-async function github(path, options = {}) {
+async function github(path, token, options = {}) {
   const response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
     ...options,
     headers: {
       "Accept": "application/vnd.github+json",
-      "Authorization": "Bearer " + GITHUB_TOKEN,
+      "Authorization": "Bearer " + token,
       "X-GitHub-Api-Version": "2022-11-28",
       "Content-Type": "application/json",
       "User-Agent": "Chroniques-DevMode-Sync",
@@ -57,7 +57,7 @@ export default {
     if (url.pathname !== "/pending") return json({ error: "Not found" }, 404, origin);
 
     if (request.method === "GET") {
-      const remote = await github(FILE_PATH);
+      const remote = await github(FILE_PATH, env.GITHUB_TOKEN);
       if (remote.status === 404) return json({ format: "chroniques-devmode-pending-v1", pending: {} }, 200, origin);
       if (!remote.ok) return json({ error: "GitHub read failed", status: remote.status }, 502, origin);
       const file = await remote.json();
