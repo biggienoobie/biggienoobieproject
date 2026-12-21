@@ -136,3 +136,6 @@
 #dev-toast{position:fixed;z-index:120;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:calc(100% - 24px);padding:12px 17px;border-radius:9px;background:#493b35;color:#fff3dc;font-size:12px;font-weight:900;box-shadow:0 5px 20px #0003;transition:.2s}
 #dev-toast.visible{opacity:1;transform:translate(-50%,0)}
 @media(max-width:600px){.dev-entity-layout{grid-template-columns:112px minmax(0,1fr);gap:10px}.dev-model-preview{height:122px}.dev-entity-card{padding:12px}.dev-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-stat{padding:8px}.dev-stat strong{font-size:12px}.dev-entity-title h3{font-size:14px}.dev-card-actions button{padding:7px 8px;font-size:9px}.dev-editor{padding:16px}.dev-form-grid{grid-template-columns:1fr;gap:10px}.dev-form-field.full{grid-column:auto}.dev-toolbar button{flex:1;min-width:135px}}
+
+/* Data-only item and badge records */
+.dev-entity-layout.no-preview{grid-template-columns:minmax(0,1fr)}.dev-entity-layout.no-preview .dev-entity-details{max-width:100%}.dev-card-actions{display:flex;gap:6px;flex-wrap:wrap}.dev-card-actions button+button{background:#f0d9d3;color:#9b4e43}
