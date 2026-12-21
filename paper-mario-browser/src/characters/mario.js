@@ -21,7 +21,7 @@ function textureDataUrl(bytes, filename) {
 export function createMario() {
   const group = new THREE.Group();
   group.name = 'Mario (modèle Paper Mario: The Thousand-Year Door)';
-  const state = { model: null, pivots: {}, bases: {}, ready: false, failed: false };
+  const state = { model: null, pivots: {}, bases: {}, ready: false, failed: false, baseY: 0 };
   const loader = new ColladaLoader();
 
   const ready = fetch(ARCHIVE_URL)
@@ -70,21 +70,24 @@ export function createMario() {
         }
       });
 
-      // Oriente d'abord le modèle, puis calcule ses dimensions dans son orientation finale.
-      // Une hauteur d'environ 1,45 unité correspond à la taille du héros dans le village.
+      // Le modèle GameCube est importé avec une échelle disproportionnée pour notre scène.
+      // On normalise sa hauteur à 0,85 unité : Mario reste lisible sans masquer le décor.
       model.rotation.y = Math.PI / 2;
+      model.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const height = Math.max(size.y, 0.001);
-      const modelScale = 1.45 / height;
+      const modelScale = 0.85 / height;
       model.scale.setScalar(modelScale);
 
-      // Centre Mario sur l'axe du chemin et pose précisément ses pieds sur le sol.
+      // Centre le modèle et mémorise sa hauteur de base pour que le cycle de marche
+      // ne réinitialise pas son placement au sol.
       model.position.set(
         -(bounds.min.x + bounds.max.x) * 0.5 * modelScale,
         -bounds.min.y * modelScale,
         -(bounds.min.z + bounds.max.z) * 0.5 * modelScale
       );
+      state.baseY = model.position.y;
       group.add(model);
       state.model = model;
       state.ready = true;
@@ -112,8 +115,8 @@ export function createMario() {
       if (state.pivots.Head) {
         state.pivots.Head.rotation.x = state.bases.Head.x + Math.sin(time * 2.4) * 0.018;
       }
-      state.model.position.y = moving ? Math.abs(Math.sin(time * 11.5)) * 0.018 : 0;
-      if (jumping) state.model.position.y += 0.025;
+      const bob = moving ? Math.abs(Math.sin(time * 11.5)) * 0.018 : 0;
+      state.model.position.y = state.baseY + bob + (jumping ? 0.025 : 0);
     }
   };
 }
