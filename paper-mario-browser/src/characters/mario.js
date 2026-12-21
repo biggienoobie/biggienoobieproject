@@ -1,11 +1,115 @@
 import * as THREE from 'three';
-export function createMario(){const group=new THREE.Group();
-const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}),red=mat(0xd93636),blue=mat(0x2455a5),skin=mat(0xf2bd91),brown=mat(0x593a2a),white=mat(0xffffff),dark=mat(0x25212a);
-function cube(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o;}
-const body=cube(.72,.78,.42,blue,0,.78,0);cube(.82,.72,.7,skin,0,1.52,0);cube(.92,.22,.76,red,0,1.94,0);cube(.96,.1,.45,red,0,1.83,-.18);
-for(const x of [-.19,.19]){cube(.1,.18,.05,white,x,1.56,.36);cube(.045,.1,.025,dark,x,1.55,.395);}
-for(const x of [-.24,.24])cube(.38,.22,.58,brown,x,.12,.08);
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,24),new THREE.MeshBasicMaterial({color:0x27445a,transparent:true,opacity:.2}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.015;group.add(shadow);
-let vy=0,grounded=true;return{group,update(dt,move,jump){group.position.x=THREE.MathUtils.clamp(group.position.x+move.x*4.2*dt,-9.5,9.5);group.position.z=THREE.MathUtils.clamp(group.position.z+move.z*4.2*dt,-9.5,9.5);
-if(Math.hypot(move.x,move.z)>.05)group.rotation.y=Math.atan2(move.x,move.z);if(jump&&grounded){vy=7.2;grounded=false;}vy-=18*dt;group.position.y+=vy*dt;
-if(group.position.y<=0){group.position.y=0;vy=0;grounded=true;}body.position.y=.78+(grounded?Math.sin(performance.now()*.012)*Math.min(.025,Math.hypot(move.x,move.z)*.025):0);}};}
+import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+import { unzipSync, strFromU8 } from 'fflate';
+
+const ARCHIVE_URL = `${import.meta.env.BASE_URL}assets/mario_model_assets.zip`;
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function textureDataUrl(bytes, filename) {
+  const mime = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'application/octet-stream';
+  return `data:${mime};base64,${bytesToBase64(bytes)}`;
+}
+
+export function createMario() {
+  const group = new THREE.Group();
+  group.name = 'Mario (modèle Paper Mario: The Thousand-Year Door)';
+  const state = { model: null, pivots: {}, bases: {}, ready: false, failed: false };
+  const loader = new ColladaLoader();
+
+  const ready = fetch(ARCHIVE_URL)
+    .then(response => {
+      if (!response.ok) throw new Error(`Archive Mario introuvable (HTTP ${response.status})`);
+      return response.arrayBuffer();
+    })
+    .then(buffer => {
+      const files = unzipSync(new Uint8Array(buffer));
+      const daeBytes = files['mario/a_mario_tri.dae'];
+      if (!daeBytes) throw new Error('Le fichier a_mario_tri.dae est absent de l’archive.');
+
+      let daeText = strFromU8(daeBytes);
+      daeText = daeText.replace(
+        /(<library_images>[\s\S]*?<\/library_images>)/,
+        block => block.replace(/(<init_from>)([^<]+)(<\/init_from>)/g, (match, before, filename, after) => {
+          const cleanName = filename.split('/').pop();
+          const texture = files[`mario/${cleanName}`];
+          if (!texture) {
+            console.warn(`Texture Mario manquante : ${cleanName}`);
+            return match;
+          }
+          return before + textureDataUrl(texture, cleanName) + after;
+        })
+      );
+
+      const asset = loader.parse(daeText, '');
+      const model = asset.scene;
+      model.name = 'Mario - modèle GameCube';
+      model.traverse(object => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => {
+            if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+            material.side = THREE.DoubleSide;
+            material.needsUpdate = true;
+          });
+        }
+        if (object.name) {
+          state.pivots[object.name] = object;
+          state.bases[object.name] = {
+            x: object.rotation.x, y: object.rotation.y, z: object.rotation.z
+          };
+        }
+      });
+
+      // Le rip est exprimé en centimètres. On le ramène à une hauteur de jeu cohérente.
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const height = Math.max(size.y, 0.001);
+      model.scale.setScalar(2.25 / height);
+      model.position.x -= (bounds.min.x + bounds.max.x) * 0.5;
+      model.position.y -= bounds.min.y;
+      model.position.z -= (bounds.min.z + bounds.max.z) * 0.5;
+
+      // Le modèle original regarde la caméra ; on le tourne de profil vers la droite.
+      model.rotation.y = Math.PI / 2;
+      group.add(model);
+      state.model = model;
+      state.ready = true;
+      return model;
+    })
+    .catch(error => {
+      state.failed = true;
+      console.error('Impossible de charger le modèle 3D de Mario :', error);
+      return null;
+    });
+
+  return {
+    group,
+    ready,
+    get failed() { return state.failed; },
+    update(time, moving, jumping) {
+      if (!state.ready || !state.model) return;
+      const swing = moving ? Math.sin(time * 11.5) * 0.16 : 0;
+      const leftArm = state.pivots.locator_L_arem;
+      const rightArm = state.pivots.locator_R_arem;
+      const foot = state.pivots.Foot_anim;
+      if (leftArm) leftArm.rotation.z = state.bases.locator_L_arem.z + swing;
+      if (rightArm) rightArm.rotation.z = state.bases.locator_R_arem.z - swing;
+      if (foot) foot.rotation.x = state.bases.Foot_anim.x + (moving ? swing * 0.35 : 0);
+      if (state.pivots.Head) {
+        state.pivots.Head.rotation.x = state.bases.Head.x + Math.sin(time * 2.4) * 0.018;
+      }
+      state.model.position.y = moving ? Math.abs(Math.sin(time * 11.5)) * 0.018 : 0;
+      if (jumping) state.model.position.y += 0.025;
+    }
+  };
+}
