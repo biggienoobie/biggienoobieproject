@@ -57,7 +57,17 @@ export function createMario() {
           object.receiveShadow = true;
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           materials.forEach(material => {
-            if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+            if (material.map) {
+              material.map.colorSpace = THREE.SRGBColorSpace;
+              material.map.premultiplyAlpha = false;
+              material.map.needsUpdate = true;
+            }
+            // Les textures du modèle sont des découpes PNG avec canal alpha.
+            // Le rendu alpha-test conserve les contours nets et laisse les plans
+            // transparents se superposer sans afficher leurs rectangles.
+            material.transparent = false;
+            material.alphaTest = 0.08;
+            material.depthWrite = true;
             material.side = THREE.DoubleSide;
             material.needsUpdate = true;
           });
@@ -70,9 +80,10 @@ export function createMario() {
         }
       });
 
-      // Le modèle GameCube est importé avec une échelle disproportionnée pour notre scène.
-      // On normalise sa hauteur à 0,85 unité : Mario reste lisible sans masquer le décor.
-      model.rotation.y = Math.PI / 2;
+      // Les plans du modèle original sont déjà orientés vers l'avant.
+      // Une rotation de 90° les mettait de profil, donc presque sur la tranche
+      // depuis la caméra du jeu. On conserve ici l'orientation native.
+      model.rotation.set(0, 0, 0);
       model.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
