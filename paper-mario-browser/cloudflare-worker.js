@@ -74,7 +74,7 @@ export default {
       if (!payload || payload.format !== "chroniques-devmode-pending-v1" || typeof payload.pending !== "object") {
         return json({ error: "Unsupported pending format" }, 400, origin);
       }
-      const existing = await github(FILE_PATH);
+      const existing = await github(FILE_PATH, env.GITHUB_TOKEN);
       let sha;
       if (existing.ok) sha = (await existing.json()).sha;
       else if (existing.status !== 404) return json({ error: "GitHub read before write failed", status: existing.status }, 502, origin);
@@ -83,7 +83,7 @@ export default {
         content: encodeBase64(JSON.stringify(payload, null, 2)),
         ...(sha ? { sha } : {})
       };
-      const saved = await github(FILE_PATH, { method: "PUT", body: JSON.stringify(body) });
+      const saved = await github(FILE_PATH, env.GITHUB_TOKEN, { method: "PUT", body: JSON.stringify(body) });
       if (!saved.ok) return json({ error: "GitHub write failed", status: saved.status, detail: await saved.text() }, 502, origin);
       const result = await saved.json();
       return json({ ok: true, commit: result.commit?.sha || null }, 200, origin);
