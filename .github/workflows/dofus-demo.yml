@@ -2,9 +2,9 @@ name: Dofus demo checks
 on:
   push:
     branches: [dofus-foundation]
-    paths: ["dofus/**"]
+    paths: ["dofus/**", ".github/workflows/dofus-demo.yml"]
   pull_request:
-    paths: ["dofus/**"]
+    paths: ["dofus/**", ".github/workflows/dofus-demo.yml"]
 jobs:
   build:
     runs-on: ubuntu-latest
