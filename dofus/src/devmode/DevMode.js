@@ -7,6 +7,13 @@ export class DevMode {
     this.onClose = onClose;
     this.activeCategory = "characters";
     this.selectedId = null;
+    this.launcher = document.createElement("button");
+    this.launcher.type = "button";
+    this.launcher.className = "devmode-launcher";
+    this.launcher.textContent = "DEV";
+    this.launcher.title = "Ouvrir le DevMode (F2)";
+    this.launcher.addEventListener("click", () => this.open());
+    root.appendChild(this.launcher);
     this.element = document.createElement("section");
     this.element.className = "devmode-shell";
     this.element.hidden = true;
@@ -31,11 +38,13 @@ export class DevMode {
     this.pendingLabel = this.element.querySelector(".devmode-shell__pending");
     this.exportInfo = this.element.querySelector(".devmode-shell__export-info");
     this.element.addEventListener("click", this.handleClick);
+    this.handleKey = (event) => { if (event.key === "F2") { event.preventDefault(); this.element.hidden ? this.open() : this.close(); } };
+    window.addEventListener("keydown", this.handleKey);
     this.render();
   }
 
-  open() { this.element.hidden = false; this.render(); }
-  close() { this.element.hidden = true; this.onClose?.(); }
+  open() { this.element.hidden = false; this.launcher.hidden = true; this.root.querySelector("canvas").style.visibility = "hidden"; this.render(); }
+  close() { this.element.hidden = true; this.launcher.hidden = false; this.onClose?.(); }
 
   handleClick = (event) => {
     const button = event.target.closest("button");
@@ -171,6 +180,8 @@ export class DevMode {
 
   destroy() {
     this.element.removeEventListener("click", this.handleClick);
+    window.removeEventListener("keydown", this.handleKey);
+    this.launcher.remove();
     this.element.remove();
   }
 }
