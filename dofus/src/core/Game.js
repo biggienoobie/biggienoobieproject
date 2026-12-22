@@ -4,6 +4,7 @@ import { EventBus } from "./EventBus.js";
 import { SceneManager } from "./SceneManager.js";
 import { WorldScene } from "../scenes/WorldScene.js";
 import { DevMode } from "../devmode/DevMode.js";
+import { DataRepository } from "../data/DataRepository.js";
 
 export class Game {
   #root;
@@ -12,10 +13,12 @@ export class Game {
   #events;
   #devMode;
   #worldScene;
+  #dataRepository;
 
   constructor({ root }) {
     this.#root = root;
     this.#events = new EventBus();
+    this.#dataRepository = new DataRepository();
   }
 
   async start() {
@@ -28,20 +31,18 @@ export class Game {
       preference: "webgl",
       resizeTo: this.#root
     });
-
     this.#root.appendChild(this.#app.canvas);
     this.#sceneManager = new SceneManager(this.#app, this.#events);
-    this.#worldScene = new WorldScene();
+    this.#worldScene = new WorldScene({ dataRepository: this.#dataRepository });
     await this.#sceneManager.changeScene(this.#worldScene);
     this.#devMode = new DevMode({
       root: this.#root,
-      onModeChange: (mode) => this.#worldScene.setMode(mode),
-      onGridChange: (visible) => this.#worldScene.setGridVisible(visible),
-      onReset: () => this.#worldScene.resetMap()
+      repository: this.#dataRepository,
+      onClose: () => { this.#app.canvas.style.visibility = "visible"; }
     });
     this.#app.ticker.add((ticker) => {
       this.#sceneManager.update(ticker.deltaTime);
-      this.#devMode.update(this.#worldScene.getDebugState());
+      this.#devMode.update?.(this.#worldScene.getDebugState());
     });
     window.addEventListener("resize", this.#handleResize);
     this.#events.emit("game:ready");
