@@ -120,7 +120,21 @@ export class WorldScene extends Scene {
       Math.max(12, (width - (this.map.width + this.map.height) * GameConfig.logicalTileWidth / 2) / 2),
       Math.max(104, (height - (this.map.width + this.map.height) * GameConfig.logicalTileHeight / 2) / 2 + 25)
     );
-    this.worldContainer.hitArea = new Rectangle(-80, -80, width + 160, height + 160);
+    const tileWidth = GameConfig.logicalTileWidth;
+    const tileHeight = GameConfig.logicalTileHeight;
+    const mapLeft = -(this.map.height - 1) * tileWidth / 2 - tileWidth / 2;
+    const mapRight = (this.map.width - 1) * tileWidth / 2 + tileWidth / 2;
+    const mapTop = -tileHeight / 2;
+    const mapBottom = (this.map.width + this.map.height - 2) * tileHeight / 2 + tileHeight / 2;
+    const mapWidth = mapRight - mapLeft;
+    const mapHeight = mapBottom - mapTop;
+    const scale = Math.min(1, (width - 24) / mapWidth, (height - 150) / mapHeight);
+    this.worldContainer.scale.set(scale);
+    this.worldContainer.position.set(
+      width / 2 - ((mapLeft + mapRight) / 2) * scale,
+      104 + Math.max(0, (height - 150 - mapHeight * scale) / 2) - mapTop * scale
+    );
+    this.worldContainer.hitArea = new Rectangle(mapLeft, mapTop, mapWidth, mapHeight);
     this.header.position.set(width / 2, 24);
     this.hint.position.set(width / 2, height - 18);
     this.lastViewport = { width, height };
