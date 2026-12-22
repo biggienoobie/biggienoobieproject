@@ -3,12 +3,15 @@ import { GameConfig } from "./GameConfig.js";
 import { EventBus } from "./EventBus.js";
 import { SceneManager } from "./SceneManager.js";
 import { WorldScene } from "../scenes/WorldScene.js";
+import { DevMode } from "../devmode/DevMode.js";
 
 export class Game {
   #root;
   #app;
   #sceneManager;
   #events;
+  #devMode;
+  #worldScene;
 
   constructor({ root }) {
     this.#root = root;
@@ -28,8 +31,18 @@ export class Game {
 
     this.#root.appendChild(this.#app.canvas);
     this.#sceneManager = new SceneManager(this.#app, this.#events);
-    await this.#sceneManager.changeScene(new WorldScene());
-    this.#app.ticker.add((ticker) => this.#sceneManager.update(ticker.deltaTime));
+    this.#worldScene = new WorldScene();
+    await this.#sceneManager.changeScene(this.#worldScene);
+    this.#devMode = new DevMode({
+      root: this.#root,
+      onModeChange: (mode) => this.#worldScene.setMode(mode),
+      onGridChange: (visible) => this.#worldScene.setGridVisible(visible),
+      onReset: () => this.#worldScene.resetMap()
+    });
+    this.#app.ticker.add((ticker) => {
+      this.#sceneManager.update(ticker.deltaTime);
+      this.#devMode.update(this.#worldScene.getDebugState());
+    });
     window.addEventListener("resize", this.#handleResize);
     this.#events.emit("game:ready");
   }
@@ -41,6 +54,7 @@ export class Game {
 
   destroy() {
     window.removeEventListener("resize", this.#handleResize);
+    this.#devMode?.destroy();
     this.#sceneManager?.destroy();
     this.#app?.destroy(true, { children: true });
   }
