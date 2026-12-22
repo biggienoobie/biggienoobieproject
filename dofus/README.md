@@ -1,30 +1,38 @@
-# Projet Dofus — fondations
+# Dofus-inspired browser game
 
-Prototype navigateur PC/mobile en PixiJS, avec client et serveur séparés.
+A modular isometric browser-game prototype built with PixiJS, Vite, Fastify and PostgreSQL/Prisma.
 
-## Prérequis
+## Current demo
 
-- Node.js 20+
-- PostgreSQL 15+
+The current prototype displays a generated isometric meadow. Click or tap a walkable tile to route the local adventurer around blocked cells. The renderer uses original placeholder geometry; no proprietary game assets are included.
+
+## Requirements
+
+- Node.js 20.6+
 - npm
+- Docker (recommended) or PostgreSQL 15+
 
-## Installation
+## Start locally
 
-1. Copier `.env.example` vers `.env` et renseigner l'accès PostgreSQL.
-2. Depuis ce dossier : `npm install`
-3. Générer le client Prisma : `npm run db:generate`
-4. Créer la base et appliquer la première migration : `npm run db:migrate`
-5. Lancer client et serveur : `npm run dev`
+1. From this directory, copy `.env.example` to `.env`.
+2. Start PostgreSQL: `docker compose up -d db`.
+3. Install dependencies: `npm install`.
+4. Generate Prisma client: `npm run db:generate`.
+5. Apply schema: `npm run db:migrate`.
+6. Start the client and API: `npm run dev`.
 
-Client Vite : http://localhost:5173  
-API : http://localhost:3000/health
+Client: http://localhost:5173  
+API health: http://localhost:3000/health
 
-## Principes
+## Architecture rules
 
-- Le client gère l'affichage et les entrées, jamais l'autorité des règles.
-- Le serveur sera l'autorité pour les déplacements validés, combats, inventaires et sauvegardes.
-- Les règles métier sont indépendantes de PixiJS.
-- PostgreSQL stocke les données persistantes ; les définitions de contenu seront versionnées et chargées par des repositories.
-- Le DevMode sera accessible en jeu, mais isolé et protégé côté serveur.
+- `src/entities` contains game state, not PixiJS display objects.
+- `src/world` contains grid, coordinate conversion and pathfinding.
+- `src/rendering` translates logical state into PixiJS objects.
+- `server` is the planned authority for persistent and competitive state.
+- The DevMode will be a separate in-game module and will call validated server APIs.
+- PostgreSQL stores persistent data. Versioned game definitions will be kept separate from player state.
 
-Les ressources graphiques originales et les données de contenu seront ajoutées progressivement.
+## Important
+
+This is an early playable movement demo, not a recreation of the full 1.29 client/server protocol. Multiplayer, accounts, combat and the in-game DevMode are not implemented yet.
