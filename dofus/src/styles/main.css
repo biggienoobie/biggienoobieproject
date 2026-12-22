@@ -6,13 +6,7 @@
   text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
-html, body, #game-root {
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  margin: 0;
-  overflow: hidden;
-}
+html, body, #game-root { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; }
 body { overscroll-behavior: none; }
 #game-root {
   position: relative;
@@ -21,36 +15,130 @@ body { overscroll-behavior: none; }
   background: radial-gradient(ellipse at 50% 42%, #405b48 0%, #243b35 48%, #17212b 100%);
 }
 #game-root canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.devmode { position: absolute; z-index: 5; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); font-family: system-ui, sans-serif; }
-.devmode button {
-  min-height: 38px;
-  border: 1px solid #718b8a;
-  border-radius: 8px;
-  padding: 8px 12px;
-  color: #edf5f2;
-  background: #1b2b35;
-  font: 600 12px system-ui, sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
+.devmode-launcher {
+  position: absolute; z-index: 8; right: 14px; bottom: max(14px, env(safe-area-inset-bottom));
+  min-width: 54px; min-height: 40px; border: 1px solid #b6c8a4; border-radius: 9px;
+  color: #f7f3e7; background: #263d32; font: 800 12px system-ui; letter-spacing: 1px;
+  box-shadow: 0 4px 16px #0007; cursor: pointer; touch-action: manipulation;
 }
-.devmode__toggle { min-width: 54px; letter-spacing: 1px; box-shadow: 0 3px 12px #0006; }
-.devmode__toggle.is-open, .devmode button.is-active { background: #356a58; border-color: #9ac5a5; }
-.devmode__panel {
-  width: min(330px, calc(100vw - 24px));
-  margin-bottom: 8px;
-  padding: 12px;
-  border: 1px solid #6d8584;
-  border-radius: 12px;
-  background: #15232bea;
-  box-shadow: 0 8px 28px #0008;
-  backdrop-filter: blur(8px);
+.dialogue-panel {
+  position: absolute; z-index: 6; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); display: flex; gap: 14px; align-items: flex-start;
+  width: min(720px, calc(100% - 28px)); padding: 16px;
+  border: 2px solid #c5a76f; border-radius: 12px;
+  background: linear-gradient(145deg, #f1e4c6, #d8c49c); color: #45372b;
+  box-shadow: 0 8px 30px #0008; touch-action: manipulation;
 }
-.devmode__panel[hidden] { display: none; }
-.devmode__heading { margin-bottom: 8px; color: #b7d8bd; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
-.devmode__status { margin: 0 0 10px; color: #e4ece8; font-size: 11px; line-height: 1.5; }
-.devmode__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.devmode__actions button { font-size: 11px; }
-@media (max-width: 560px) {
-  .devmode { left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); }
-  .devmode__panel { width: min(310px, calc(100vw - 16px)); }
+.dialogue-panel[hidden] { display: none; }
+.dialogue-panel__portrait {
+  flex: 0 0 58px; height: 58px; display: grid; place-items: center;
+  border: 2px solid #9a7548; border-radius: 9px; color: #f8e6a8;
+  background: radial-gradient(circle at 35% 30%, #9ab67a, #3f624a 70%);
+  font-size: 30px;
+}
+.dialogue-panel__content { min-width: 0; flex: 1; }
+.dialogue-panel h2 { margin: 0 0 6px; color: #75502f; font: 800 15px Georgia, serif; }
+.dialogue-panel p { margin: 0 0 12px; font: 14px/1.45 Georgia, serif; }
+.dialogue-panel__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialogue-panel__choices button {
+  min-height: 36px; border: 1px solid #9a8057; border-radius: 7px; padding: 7px 11px;
+  color: #493a2b; background: #f8edda; font: 600 12px system-ui; cursor: pointer;
+}
+.dialogue-panel__choices button:hover { background: #fff8e9; border-color: #6d593a; }
+
+.devmode-shell {
+  position: absolute; z-index: 30; inset: 0; display: flex; flex-direction: column;
+  color: #e8eee9; background: #111b22; font-family: system-ui, sans-serif;
+}
+.devmode-shell[hidden] { display: none; }
+.devmode-shell__top {
+  min-height: 66px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 20px; border-bottom: 1px solid #34464a; background: #19272e;
+}
+.devmode-shell__top > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.devmode-shell__eyebrow { color: #94b5a0; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+.devmode-shell__top strong { color: #f0e5c8; font: 800 19px Georgia, serif; letter-spacing: 2px; }
+.devmode-shell__top-actions { display: flex; align-items: center; gap: 14px; }
+.devmode-shell__pending { color: #e8c879; font-size: 12px; font-weight: 700; }
+.devmode-shell button {
+  min-height: 36px; border: 1px solid #536a69; border-radius: 7px; padding: 7px 11px;
+  color: #e8eee9; background: #24353b; font: 600 12px system-ui; cursor: pointer;
+}
+.devmode-shell button:hover { border-color: #a4c4a8; background: #304941; }
+.devmode-shell button.primary { color: #17241d; border-color: #b6c99c; background: #b6c99c; }
+.devmode-shell button.danger { color: #ffd9d1; border-color: #85574f; background: #482d2b; }
+.devmode-shell__body { display: flex; flex: 1; min-height: 0; }
+.devmode-shell__nav {
+  flex: 0 0 190px; display: flex; flex-direction: column; gap: 5px;
+  padding: 16px 10px; border-right: 1px solid #34464a; background: #17242a;
+}
+.devmode-shell__nav button { display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.devmode-shell__nav button.is-active { color: #f5e8c8; border-color: #8eaa8e; background: #304b3d; }
+.devmode-shell__nav small { color: #9eb4a4; }
+.devmode-shell__main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: 18px; }
+.devmode-shell__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.devmode-shell__toolbar h1 { margin: 0; color: #f1e5c8; font: 700 22px Georgia, serif; }
+.devmode-shell__toolbar p { margin: 4px 0 0; color: #9aada6; font-size: 12px; }
+.devmode-shell__workspace { display: grid; grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.5fr); flex: 1; min-height: 0; gap: 12px; }
+.devmode-shell__records, .devmode-shell__editor {
+  min-height: 0; overflow: auto; border: 1px solid #34484a; border-radius: 9px; background: #19272d;
+}
+.devmode-shell__records { display: flex; flex-direction: column; gap: 5px; padding: 8px; }
+.devmode-shell__records button { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; min-height: auto; text-align: left; }
+.devmode-shell__records button.is-selected { border-color: #9ab99c; background: #2b493a; }
+.devmode-shell__records strong { font-size: 12px; }
+.devmode-shell__records small { grid-column: 1; color: #91a69e; font-size: 10px; }
+.devmode-shell__records em { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #dfc27d; font-size: 10px; font-style: normal; }
+.devmode-shell__editor { padding: 16px; }
+.empty-state { display: grid; min-height: 180px; place-items: center; color: #839790; font-size: 13px; text-align: center; }
+.devmode-editor__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.devmode-editor__heading span { color: #9db8a2; font-size: 9px; font-weight: 800; letter-spacing: 1.2px; }
+.devmode-editor__heading h2 { margin: 4px 0 0; color: #f1e5c8; font: 700 19px Georgia, serif; }
+.devmode-editor__help { color: #9aada6; font-size: 12px; line-height: 1.5; }
+.devmode-editor__label { display: flex; flex-direction: column; gap: 7px; color: #c9d6cd; font-size: 11px; font-weight: 700; }
+.devmode-editor__label textarea {
+  width: 100%; min-height: 260px; resize: vertical; padding: 12px; border: 1px solid #526b68;
+  border-radius: 7px; outline: none; color: #dce8df; background: #101a20;
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.devmode-editor__label textarea:focus { border-color: #a5c6a5; }
+.devmode-editor__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.devmode-editor__error { color: #f0a99b; font-size: 11px; }
+.devmode-shell__footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 13px; margin-top: 12px; border-top: 1px solid #34464a;
+}
+.devmode-shell__footer > div:last-child { display: flex; gap: 8px; }
+.devmode-shell__export-info { color: #9aada6; font-size: 11px; }
+
+@media (max-width: 650px) {
+  .dialogue-panel { bottom: max(10px, env(safe-area-inset-bottom)); gap: 9px; padding: 11px; }
+  .dialogue-panel__portrait { flex-basis: 42px; height: 42px; font-size: 22px; }
+  .dialogue-panel p { font-size: 12px; }
+  .dialogue-panel__choices button { min-height: 40px; font-size: 11px; }
+  .devmode-shell__top { min-height: 58px; padding: 8px 10px; }
+  .devmode-shell__eyebrow { font-size: 8px; }
+  .devmode-shell__top strong { font-size: 16px; }
+  .devmode-shell__pending { font-size: 10px; }
+  .devmode-shell__top button { font-size: 10px; padding: 6px 8px; }
+  .devmode-shell__body { flex-direction: column; }
+  .devmode-shell__nav { flex: 0 0 auto; flex-direction: row; overflow-x: auto; padding: 7px; border-right: 0; border-bottom: 1px solid #34464a; }
+  .devmode-shell__nav button { flex: 0 0 auto; gap: 8px; font-size: 10px; }
+  .devmode-shell__main { padding: 10px; }
+  .devmode-shell__toolbar { align-items: flex-start; }
+  .devmode-shell__toolbar h1 { font-size: 18px; }
+  .devmode-shell__toolbar p { max-width: 210px; font-size: 10px; }
+  .devmode-shell__toolbar button { font-size: 10px; }
+  .devmode-shell__workspace { grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.2fr); gap: 7px; }
+  .devmode-shell__records { padding: 5px; }
+  .devmode-shell__records button { padding: 7px; }
+  .devmode-shell__records strong { font-size: 10px; }
+  .devmode-shell__records small, .devmode-shell__records em { font-size: 8px; }
+  .devmode-shell__editor { padding: 9px; }
+  .devmode-editor__heading h2 { font-size: 15px; }
+  .devmode-editor__help { font-size: 10px; }
+  .devmode-editor__label textarea { min-height: 190px; font-size: 10px; }
+  .devmode-shell__footer { align-items: flex-start; flex-direction: column; }
+  .devmode-shell__footer > div:last-child { width: 100%; }
+  .devmode-shell__footer button { flex: 1; padding: 7px 5px; font-size: 9px; }
 }
