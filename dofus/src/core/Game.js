@@ -2,6 +2,7 @@ import { Application } from "pixi.js";
 import { GameConfig } from "./GameConfig.js";
 import { EventBus } from "./EventBus.js";
 import { SceneManager } from "./SceneManager.js";
+import { WorldScene } from "../scenes/WorldScene.js";
 
 export class Game {
   #root;
@@ -20,13 +21,14 @@ export class Game {
       background: GameConfig.background,
       antialias: true,
       autoDensity: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: Math.min(window.devicePixelRatio || 1, GameConfig.maxResolution),
       preference: "webgl",
       resizeTo: this.#root
     });
 
     this.#root.appendChild(this.#app.canvas);
     this.#sceneManager = new SceneManager(this.#app, this.#events);
+    await this.#sceneManager.changeScene(new WorldScene());
     this.#app.ticker.add((ticker) => this.#sceneManager.update(ticker.deltaTime));
     window.addEventListener("resize", this.#handleResize);
     this.#events.emit("game:ready");
