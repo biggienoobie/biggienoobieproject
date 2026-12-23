@@ -1,4 +1,4 @@
-import { getExperienceRange, getLevelFromExperience } from "./ExperienceTable.js";
+import { getExperienceRange, getLevelFromExperience } from "../data/ExperienceTable.js";
 
 const CLASSES = ["Cra","Ecaflip","Eniripsa","Enutrof","Feca","Iop","Osamodas","Pandawa","Sacrieur","Sadida","Sram","Xélor"];
 
