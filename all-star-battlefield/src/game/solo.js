@@ -141,15 +141,18 @@ export class SoloMode {
     this.render();
   }
   lockShop() { this.shopLocked = !this.shopLocked; this.message = this.shopLocked ? "Boutique verrouillée pour la prochaine manche." : "Boutique déverrouillée."; this.render(); }
-  buyXp() {
-    if (this.gold < 4 || this.level >= 9) return;
-    this.gold -= 4;
-    this.xp += 4;
-    while (this.xp >= this.xpNeeded && this.level < 9) {
+  gainXp(amount) {
+    this.xp += amount;
+    while (this.level < 9 && this.xp >= this.xpNeeded) {
       this.xp -= this.xpNeeded;
       this.level++;
       this.message = "Niveau " + this.level + " atteint : une place supplémentaire est disponible.";
     }
+  }
+  buyXp() {
+    if (this.gold < 4 || this.level >= 9) return;
+    this.gold -= 4;
+    this.gainXp(4);
     this.render();
   }
   traits() {
@@ -169,9 +172,6 @@ export class SoloMode {
       const unit = new BattleUnit(char, this.stage);
       unit.side = "enemy";
       unit.cell = {x: 1 + (i % 5), y: Math.floor(i / 5)};
-      unit.maxHp = Math.round(unit.maxHp * (1 + this.stage * 0.06));
-      unit.hp = unit.maxHp;
-      unit.attack = Math.round(unit.attack * (1 + this.stage * 0.04));
       this.enemyPreview.push(unit);
     }
   }
@@ -216,7 +216,7 @@ export class SoloMode {
     const interest = Math.min(5, Math.floor(this.gold / 10));
     const income = 5 + interest;
     this.gold += income;
-    this.xp = Math.min(this.xp + 2, this.xpNeeded);
+    this.gainXp(2);
     if (!this.shopLocked) this.refreshShop(true);
     this.prepareEnemies();
     this.phase = "planning";
@@ -241,7 +241,10 @@ export class SoloMode {
   renderBoard() {
     const enemy = this.phase === "battle" && this.battle ? this.battle.enemy : this.enemyPreview;
     const player = this.phase === "battle" && this.battle ? this.battle.player : this.boardUnits;
-    const getAt = (units, x, y) => units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
+    const getAt = (units, x, y) => {
+      if (this.phase !== "battle" && y >= 2) return this.board[y * 7 + x];
+      return units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
+    };
     let html = '<div class="asb-board">';
     for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) {
       const unit = y < 2 ? getAt(enemy, x, y) : getAt(player, x, y);
@@ -291,7 +294,15 @@ export class SoloMode {
     this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };
     this.app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(Number(b.dataset.buy)));
     this.app.querySelectorAll("[data-unit-source]").forEach(b => b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex)));
-    this.app.querySelectorAll("[data-cell]").forEach(b => b.onclick = () => this.placeAt(Number(b.dataset.cell)));
+    this.app.querySelectorAll("[data-cell]").forEach(b => b.onclick = () => {
+      const index = Number(b.dataset.cell);
+      if (this.phase !== "planning") return;
+      if (this.selected && this.selected.source === "board" && this.selected.index === index) {
+        this.selected = null; this.message = "Sélection annulée."; this.render(); return;
+      }
+      if (!this.selected && this.board[index]) this.select("board", index);
+      else this.placeAt(index);
+    });
     this.app.querySelector("#asb-lock").onclick = () => this.lockShop();
     this.app.querySelector("#asb-reroll").onclick = () => { if (this.phase === "planning" && this.gold >= 2) { this.refreshShop(); this.render(); } };
     this.app.querySelector("#asb-xp").onclick = () => this.buyXp();
