@@ -296,7 +296,7 @@ export class SoloMode {
       if (!c) return '<article class="asb-shop-card asb-shop-empty"><div class="asb-empty-slot">RECRUTÉ</div></article>';
       const cost = unitCost(c);
       const owned = this.allUnits.filter(u => u.characterId === c.id).length;
-      const portrait = c.license === "dragon-ball" ? '<canvas class="asb-figurine" data-figurine-id="' + esc(c.id) + '" aria-label="Figurine de ' + esc(this.displayName(c)) + '"></canvas>' : c.portrait ? '<img src="' + esc(c.portrait) + '" alt="' + esc(this.displayName(c)) + '">' : '<span>' + esc(this.portraitSymbol(c)) + '</span>';
+      const portrait = '<canvas class="asb-figurine" data-figurine-id="' + esc(c.id) + '" data-character-name="' + esc(this.displayName(c)) + '" aria-label="Figurine de ' + esc(this.displayName(c)) + '"></canvas>';
       return '<article class="asb-shop-card"><div class="asb-shop-portrait license-' + esc(c.license) + '">' + portrait + '</div><h3>' + esc(this.displayName(c)) + '</h3>' +
         '<small class="asb-owned">' + (owned ? owned + " possédé(s)" : "") + '</small>' +
         '<button class="asb-buy" data-buy="' + i + '" ' + (this.gold < cost || this.freeBench <= 0 && !this.canMerge(c.id) ? "disabled" : "") + '>RECRUTER · ' + cost + ' ◈</button></article>';
@@ -325,7 +325,7 @@ export class SoloMode {
        '<p>Le combat se déroule automatiquement…</p>') +
       '</section></aside></main></div>';
     this.bind();
-    mountFigurines(this.app);
+    mountFigurines(this.app, this.db.characters);
   }
   bind() {
     this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };
