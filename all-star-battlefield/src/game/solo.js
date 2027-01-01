@@ -19,6 +19,8 @@ export class SoloMode {
     this.health = 100;
     this.wins = 0;
     this.losses = 0;
+    this.streak = 0;
+    this.streakType = null;
     this.bench = [];
     this.board = new Array(28).fill(null);
     this.shop = [];
@@ -160,7 +162,7 @@ export class SoloMode {
     for (const unit of this.boardUnits) counts[unit.license] = (counts[unit.license] || 0) + 1;
     return Object.entries(counts).map(([id, count]) => {
       const license = this.db.licenses.find(l => l.id === id);
-      return {id, name: license ? license.name : id, count, threshold: count >= 4 ? 4 : count >= 2 ? 2 : 0};
+      return {id, name: license ? license.name : id, count, threshold: count >= 4 ? 4 : count >= 2 ? 2 : 0, bonus: count >= 6 ? "+10% ATQ, +15% PV, +10 armure" : count >= 4 ? "+10% ATQ, +15% PV" : count >= 2 ? "+10% ATQ" : ""};
     }).filter(t => t.count >= 2).sort((a,b) => b.count - a.count);
   }
   prepareEnemies() {
@@ -179,6 +181,14 @@ export class SoloMode {
     if (!this.boardUnits.length || this.phase !== "planning") return;
     this.phase = "battle";
     const players = this.boardUnits.map(u => u.cloneForBattle("player", {x: this.board.indexOf(u) % 7, y: Math.floor(this.board.indexOf(u) / 7)}));
+    const traitCounts = {};
+    players.forEach(u => traitCounts[u.license] = (traitCounts[u.license] || 0) + 1);
+    players.forEach(u => {
+      const count = traitCounts[u.license] || 0;
+      if (count >= 2) u.attack = Math.round(u.attack * 1.10);
+      if (count >= 4) { u.maxHp = Math.round(u.maxHp * 1.15); u.hp = u.maxHp; }
+      if (count >= 6) u.armor += 10;
+    });
     const enemies = this.enemyPreview.map(u => u.cloneForBattle("enemy", u.cell, 1 + this.stage * 0.06));
     this.battle = new AutoBattler(players, enemies);
     this.message = "Le combat est lancé. Les unités agissent automatiquement selon leur portée et leur vitesse.";
@@ -194,17 +204,27 @@ export class SoloMode {
       }
     }, 420);
   }
+  streakBonus() {
+    if (this.streak < 2) return 0;
+    if (this.streak <= 4) return 1;
+    if (this.streak === 5) return 2;
+    return 3;
+  }
   finishBattle() {
     const won = this.battle.winner === "player";
     if (won) {
       this.wins++;
+      this.streak = this.streakType === "win" ? this.streak + 1 : 1;
+      this.streakType = "win";
       this.gold += 5;
-      this.message = "Victoire ! +5 or. Prépare la prochaine manche.";
+      this.message = "Victoire ! +5 or. Série de " + this.streak + " victoire(s).";
     } else {
       this.losses++;
+      this.streak = this.streakType === "loss" ? this.streak + 1 : 1;
+      this.streakType = "loss";
       const damage = Math.min(22, 6 + this.stage * 2);
       this.health = Math.max(0, this.health - damage);
-      this.message = "Défaite : -" + damage + " PV. Réorganise ton équipe et retente ta chance.";
+      this.message = "Défaite : -" + damage + " PV. Série de " + this.streak + " défaite(s).";
     }
     this.phase = this.health <= 0 ? "defeat" : "result";
     this.render();
@@ -214,19 +234,20 @@ export class SoloMode {
     this.stage++;
     this.round++;
     const interest = Math.min(5, Math.floor(this.gold / 10));
-    const income = 5 + interest;
+    const streakBonus = this.streakBonus();
+    const income = 5 + interest + streakBonus;
     this.gold += income;
     this.gainXp(2);
     if (!this.shopLocked) this.refreshShop(true);
     this.prepareEnemies();
     this.phase = "planning";
-    this.message = "Manche " + this.stage + " : +" + income + " or (dont " + interest + " d'intérêt), +2 XP.";
+    this.message = "Manche " + this.stage + " : +" + income + " or (5 de base, " + interest + " d'intérêt, " + streakBonus + " de série), +2 XP.";
     this.render();
   }
   reset() {
     if (this.battleTimer) window.clearInterval(this.battleTimer);
     this.stage = 1; this.round = 1; this.gold = 10; this.level = 3; this.xp = 0;
-    this.health = 100; this.wins = 0; this.losses = 0; this.bench = []; this.board = new Array(28).fill(null);
+    this.health = 100; this.wins = 0; this.losses = 0; this.streak = 0; this.streakType = null; this.bench = []; this.board = new Array(28).fill(null);
     this.shopLocked = false; this.selected = null; this.phase = "planning"; this.battle = null;
     this.makeStartingUnit(); this.refreshShop(true); this.prepareEnemies(); this.message = "Nouvelle épreuve : à toi de jouer."; this.render();
   }
@@ -272,11 +293,11 @@ export class SoloMode {
     const traits = this.traits();
     const status = this.phase === "battle" ? "COMBAT EN COURS" : this.phase === "result" ? "MANCHE TERMINÉE" : this.phase === "defeat" ? "ÉPREUVE TERMINÉE" : "PHASE DE PRÉPARATION";
     this.app.innerHTML = '<div class="asb-game"><header class="asb-header"><div class="asb-brand"><span>ASB</span><div><b>ALL STAR BATTLEFIELD</b><small>ÉPREUVES DE CONVERGENCE</small></div></div><div class="asb-header-actions"><span class="asb-phase">' + status + '</span><button id="asb-home" class="asb-secondary">QUITTER</button></div></header>' +
-      '<section class="asb-hud"><div><small>MANCHE</small><b>' + this.stage + '</b></div><div><small>PV</small><b class="health">' + this.health + '</b></div><div><small>OR</small><b class="gold-text">◈ ' + this.gold + '</b></div><div><small>NIVEAU</small><b>' + this.level + '</b></div><div><small>XP</small><b>' + this.xp + ' / ' + this.xpNeeded + '</b></div><div><small>VICTOIRES</small><b>' + this.wins + '</b></div></section>' +
+      '<section class="asb-hud"><div><small>MANCHE</small><b>' + this.stage + '</b></div><div><small>PV</small><b class="health">' + this.health + '</b></div><div><small>OR</small><b class="gold-text">◈ ' + this.gold + '</b></div><div><small>NIVEAU</small><b>' + this.level + '</b></div><div><small>XP</small><b>' + this.xp + ' / ' + this.xpNeeded + '</b></div><div><small>SÉRIE</small><b>' + (this.streak ? this.streak + (this.streakType === "win" ? "V" : "D") : "—") + '</b></div><div><small>VICTOIRES</small><b>' + this.wins + '</b></div></section>' +
       '<main class="asb-layout"><section class="asb-main"><div class="asb-board-heading"><div><small>ARÈNE DE CONVERGENCE</small><h1>TON CHAMP DE BATAILLE</h1></div><span>' + playerTeam.length + ' / ' + this.level + ' unités déployées</span></div>' +
       this.renderBoard() +
       '<div class="asb-bench-head"><b>BANC DE RÉSERVE</b><small>' + this.bench.length + ' / 9</small></div><div class="asb-bench">' + Array.from({length:9}, (_, i) => this.bench[i] ? this.unitCard(this.bench[i], "bench", i) : '<div class="asb-bench-empty">+' + (i + 1) + '</div>').join("") + '</div>' +
-      '<div class="asb-traits"><b>SYNERGIES ACTIVES</b>' + (traits.length ? traits.map(t => '<span class="asb-trait">' + esc(t.name) + ' <b>' + t.count + '</b></span>').join("") : '<small>Déploie au moins deux personnages du même univers.</small>') + '</div></section>' +
+      '<div class="asb-traits"><b>SYNERGIES ACTIVES</b>' + (traits.length ? traits.map(t => '<span class="asb-trait" title="' + esc(t.bonus) + '">' + esc(t.name) + ' <b>' + t.count + '</b><small> ' + esc(t.bonus) + '</small></span>').join("") : '<small>Déploie au moins deux personnages du même univers.</small>') + '</div></section>' +
       '<aside class="asb-side"><section class="asb-panel"><div class="asb-panel-heading"><div><small>ADVERSAIRES</small><h2>VAGUE ' + this.stage + '</h2></div><span>' + this.enemyPreview.length + ' unités</span></div><p class="asb-message">' + esc(this.message) + '</p><div class="asb-enemy-list">' + this.enemyPreview.map(u => '<span>' + esc(u.name) + '</span>').join("") + '</div></section>' +
       '<section class="asb-panel asb-shop-panel"><div class="asb-panel-heading"><div><small>RECRUTEMENT</small><h2>LA BOUTIQUE</h2></div><button id="asb-lock" class="asb-secondary">' + (this.shopLocked ? "🔒" : "🔓") + '</button></div>' +
       (planning ? this.renderShop() : '<p class="asb-message">La boutique sera disponible à la prochaine phase de préparation.</p>') +
@@ -293,15 +314,31 @@ export class SoloMode {
   bind() {
     this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };
     this.app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(Number(b.dataset.buy)));
-    this.app.querySelectorAll("[data-unit-source]").forEach(b => b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex)));
-    this.app.querySelectorAll("[data-cell]").forEach(b => b.onclick = () => {
-      const index = Number(b.dataset.cell);
-      if (this.phase !== "planning") return;
-      if (this.selected && this.selected.source === "board" && this.selected.index === index) {
-        this.selected = null; this.message = "Sélection annulée."; this.render(); return;
-      }
-      if (!this.selected && this.board[index]) this.select("board", index);
-      else this.placeAt(index);
+    this.app.querySelectorAll("[data-unit-source]").forEach(b => {
+      b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex));
+      b.draggable = true;
+      b.addEventListener("dragstart", event => {
+        this.selected = {source: b.dataset.unitSource, index: Number(b.dataset.unitIndex)};
+        if (event.dataTransfer) event.dataTransfer.setData("text/plain", "asb-unit");
+      });
+    });
+    this.app.querySelectorAll("[data-cell]").forEach(b => {
+      b.onclick = () => {
+        const index = Number(b.dataset.cell);
+        if (this.phase !== "planning") return;
+        if (this.selected && this.selected.source === "board" && this.selected.index === index) {
+          this.selected = null; this.message = "Sélection annulée."; this.render(); return;
+        }
+        if (!this.selected && this.board[index]) this.select("board", index);
+        else this.placeAt(index);
+      };
+      b.addEventListener("dragover", event => event.preventDefault());
+      b.addEventListener("drop", event => {
+        event.preventDefault();
+        if (this.phase !== "planning") return;
+        const index = Number(b.dataset.cell);
+        if (this.selected) this.placeAt(index);
+      });
     });
     this.app.querySelector("#asb-lock").onclick = () => this.lockShop();
     this.app.querySelector("#asb-reroll").onclick = () => { if (this.phase === "planning" && this.gold >= 2) { this.refreshShop(); this.render(); } };
