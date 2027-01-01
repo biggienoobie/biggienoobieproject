@@ -29,6 +29,8 @@ jobs:
         run: |
           mkdir -p public/assets/models
           blender -b -t 2 --python tools/3d/build_goku.py
+          test -s public/assets/models/goku.glb
+          ls -lh public/assets/models/goku.glb
       - uses: actions/setup-node@v4
         with:
           node-version: 22
