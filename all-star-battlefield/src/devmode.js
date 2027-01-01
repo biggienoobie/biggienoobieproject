@@ -65,6 +65,7 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
   function renderDetail() {
     const root = app.querySelector("#dm-detail");
     if (!root) return;
+    unmountFigurines(root);
     const item = current();
     if (tab === "pending") {
       root.innerHTML = '<div class="dm-detail-empty"><div class="dm-empty-icon">◷</div><h2>Fiches en attente</h2><p>Les entrées modifiées ou créées depuis ce navigateur apparaissent ici. Elles ne sont pas encore intégrées aux données officielles du jeu.</p><div class="dm-info-card"><b>Prochaine étape</b><span>Prépare un brouillon GitHub pour transmettre les changements à intégrer dans le projet.</span></div></div>';
