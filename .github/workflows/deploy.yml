@@ -1,4 +1,4 @@
-name: Deploy Dofus demo to GitHub Pages
+name: Deploy All Star Battlefield to GitHub Pages
 on:
   push:
     branches: [main]
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: dofus
+        working-directory: all-star-battlefield
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,11 +23,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Build browser demo
+      - name: Build
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dofus/dist/
+          path: all-star-battlefield/dist/
   deploy:
     environment:
       name: github-pages
