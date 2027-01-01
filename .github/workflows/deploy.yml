@@ -18,6 +18,17 @@ jobs:
         working-directory: all-star-battlefield
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate high-poly character assets
+        run: |
+          mkdir -p public/assets/models
+          blender -b -t 2 --python tools/3d/build_goku.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22

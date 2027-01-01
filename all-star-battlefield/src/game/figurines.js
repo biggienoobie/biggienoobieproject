@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const dragonBall = {
   "dragon-ball-001": {hair:0x171717,gi:0xe87922,trim:0x2353a2,style:"spiky",spikes:9},
@@ -256,14 +257,26 @@ function makeFigurine(canvas,character){
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.setSize(512,512,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
   const scene=new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xe4f2ff,0x443044,2.1));
   const key=new THREE.DirectionalLight(0xffe0b0,3.2);key.position.set(3,5,5);scene.add(key);
   const fill=new THREE.DirectionalLight(0x7eb9ff,1.3);fill.position.set(-4,2,-3);scene.add(fill);
-  buildFigure(scene,character);
-  const camera=new THREE.PerspectiveCamera(30,1,.1,100);camera.position.set(0,1.72,7.6);camera.lookAt(0,1.67,0);
-  renderer.render(scene,camera);
+  const camera=new THREE.PerspectiveCamera(30,1,.1,100);camera.position.set(0,1.82,8.4);camera.lookAt(0,1.72,0);
+  const isGoku=character.id==="dragon-ball-001"||String(character.name||"").toLowerCase()==="goku"||String(character.name||"").toLowerCase().includes("son goku");
+  if(isGoku){
+    const loader=new GLTFLoader();
+    const base=import.meta.env.BASE_URL||"/";
+    loader.load(base+"assets/models/goku.glb",gltf=>{
+      const model=gltf.scene;scene.add(model);
+      const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
+      model.position.x-=center.x;model.position.z-=center.z;
+      camera.position.set(4.8,3.0,8.5);camera.lookAt(0,1.75,0);
+      renderer.render(scene,camera);
+    },undefined,error=>{canvas.classList.add("figurine-fallback");canvas.title="Modèle high-poly indisponible : "+error.message;buildGoku(scene);renderer.render(scene,camera);});
+  }else{
+    buildFigure(scene,character);renderer.render(scene,camera);
+  }
   renderers.set(canvas,renderer);
 }
 export function unmountFigurines(root){
