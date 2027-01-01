@@ -1,55 +1,309 @@
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hash = s => [...String(s)].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7);
-const costOf = c => 2 + hash(c.id)%3;
-const statOf = c => ({hp:82+hash(c.id)%44, attack:10+hash(c.id+"a")%9, speed:1+hash(c.id+"s")%3});
+import { BattleUnit, unitCost } from "./unit.js";
+import { AutoBattler } from "./auto-battler.js";
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const letters = name => String(name || "?").split(/[\s—/-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+export class SoloMode {
+  constructor(app, db, goHome) {
+    this.app = app;
+    this.db = db;
+    this.goHome = goHome;
+    this.pool = db.characters.filter(c => c.status !== "archived");
+    this.stage = 1;
+    this.round = 1;
+    this.gold = 10;
+    this.level = 3;
+    this.xp = 0;
+    this.health = 100;
+    this.wins = 0;
+    this.losses = 0;
+    this.bench = [];
+    this.board = new Array(28).fill(null);
+    this.shop = [];
+    this.shopLocked = false;
+    this.selected = null;
+    this.phase = "planning";
+    this.battle = null;
+    this.battleTimer = null;
+    this.message = "Place tes combattants sur les hexagones de ton camp.";
+    this.enemyPreview = [];
+    this.makeStartingUnit();
+    this.refreshShop(true);
+    this.prepareEnemies();
+    this.render();
+  }
+  makeStartingUnit() {
+    if (this.pool.length) this.bench.push(new BattleUnit(pick(this.pool)));
+  }
+  get boardUnits() { return this.board.filter(Boolean); }
+  get allUnits() { return this.bench.concat(this.boardUnits); }
+  get freeBench() { return 9 - this.bench.length; }
+  get xpNeeded() { return this.level >= 9 ? 0 : 6 + (this.level - 3) * 2; }
+  makeOffers() {
+    const offers = [];
+    if (!this.pool.length) return offers;
+    for (let i = 0; i < 5; i++) {
+      const available = this.pool.filter(c => this.level < 5 ? unitCost(c) <= 2 : true);
+      offers.push(pick(available.length ? available : this.pool));
+    }
+    return offers;
+  }
+  refreshShop(free = false) {
+    if (!free && this.gold < 2) { this.message = "Il te faut 2 or pour actualiser la boutique."; return; }
+    if (!free) this.gold -= 2;
+    this.shop = this.makeOffers();
+    this.message = free ? "Nouvelle manche : la boutique a été renouvelée." : "La boutique a été actualisée.";
+  }
+  buy(index) {
+    if (this.phase !== "planning") return;
+    const character = this.shop[index];
+    if (!character) return;
+    const cost = unitCost(character);
+    if (this.gold < cost) { this.message = "Pas assez d'or pour recruter " + character.name + "."; this.render(); return; }
+    if (this.freeBench <= 0 && !this.canMerge(character.id)) { this.message = "Ton banc est plein. Place ou vends un personnage."; this.render(); return; }
+    this.gold -= cost;
+    this.addUnit(new BattleUnit(character, this.stage));
+    this.message = character.name + " rejoint ton équipe.";
+    this.render();
+  }
+  canMerge(characterId) {
+    return this.allUnits.filter(u => u.characterId === characterId && u.stars === 1).length >= 2 ||
+      this.allUnits.filter(u => u.characterId === characterId && u.stars === 2).length >= 2;
+  }
+  addUnit(unit) {
+    this.bench.push(unit);
+    let merged = true;
+    while (merged) {
+      merged = false;
+      const candidates = this.allUnits.filter(u => u.characterId === unit.characterId && u.stars === unit.stars);
+      if (candidates.length >= 3 && unit.stars < 3) {
+        const trio = candidates.slice(0, 3);
+        const first = trio[0];
+        const boardIndex = this.board.indexOf(first);
+        for (const old of trio) {
+          const index = this.board.indexOf(old);
+          if (index >= 0) this.board[index] = null;
+          else this.bench.splice(this.bench.indexOf(old), 1);
+        }
+        const upgraded = new BattleUnit(this.pool.find(c => c.id === unit.characterId), this.stage, unit.stars + 1);
+        if (boardIndex >= 0) this.board[boardIndex] = upgraded;
+        else this.bench.push(upgraded);
+        unit = upgraded;
+        this.message = "Fusion ! " + unit.name + " passe " + unit.stars + " étoiles.";
+        merged = true;
+      }
+    }
+  }
+  select(source, index) {
+    this.selected = {source, index};
+    this.message = source === "bench" ? "Personnage sélectionné : choisis un hexagone de ton camp." : "Combattant sélectionné. Choisis un autre emplacement pour le déplacer.";
+    this.render();
+  }
+  placeAt(cellIndex) {
+    if (this.phase !== "planning" || !this.selected) return;
+    const row = Math.floor(cellIndex / 7);
+    if (row < 2) { this.message = "Tu peux uniquement placer tes unités sur les deux rangées de ton camp."; this.render(); return; }
+    const currentCount = this.boardUnits.length;
+    const occupant = this.board[cellIndex];
+    const source = this.selected;
+    let unit = null;
+    if (source.source === "bench") {
+      unit = this.bench[source.index];
+      if (!unit) return;
+      if (!occupant && currentCount >= this.level) { this.message = "Ton niveau ne permet que " + this.level + " combattants sur le terrain."; this.render(); return; }
+      this.bench.splice(source.index, 1);
+      if (occupant) this.bench.push(occupant);
+      this.board[cellIndex] = unit;
+    } else {
+      const fromIndex = source.index;
+      unit = this.board[fromIndex];
+      if (!unit) return;
+      this.board[fromIndex] = occupant || null;
+      this.board[cellIndex] = unit;
+    }
+    this.selected = null;
+    this.message = unit.name + " est en position.";
+    this.render();
+  }
+  sellSelected() {
+    if (!this.selected) return;
+    const source = this.selected;
+    const unit = source.source === "bench" ? this.bench[source.index] : this.board[source.index];
+    if (!unit) return;
+    const refund = Math.max(1, unit.cost * unit.stars - (unit.stars > 1 ? 1 : 0));
+    if (source.source === "bench") this.bench.splice(source.index, 1);
+    else this.board[source.index] = null;
+    this.gold += refund;
+    this.selected = null;
+    this.message = unit.name + " vendu : +" + refund + " or.";
+    this.render();
+  }
+  lockShop() { this.shopLocked = !this.shopLocked; this.message = this.shopLocked ? "Boutique verrouillée pour la prochaine manche." : "Boutique déverrouillée."; this.render(); }
+  buyXp() {
+    if (this.gold < 4 || this.level >= 9) return;
+    this.gold -= 4;
+    this.xp += 4;
+    while (this.xp >= this.xpNeeded && this.level < 9) {
+      this.xp -= this.xpNeeded;
+      this.level++;
+      this.message = "Niveau " + this.level + " atteint : une place supplémentaire est disponible.";
+    }
+    this.render();
+  }
+  traits() {
+    const counts = {};
+    for (const unit of this.boardUnits) counts[unit.license] = (counts[unit.license] || 0) + 1;
+    return Object.entries(counts).map(([id, count]) => {
+      const license = this.db.licenses.find(l => l.id === id);
+      return {id, name: license ? license.name : id, count, threshold: count >= 4 ? 4 : count >= 2 ? 2 : 0};
+    }).filter(t => t.count >= 2).sort((a,b) => b.count - a.count);
+  }
+  prepareEnemies() {
+    const count = Math.min(7, 1 + Math.floor(this.stage * 0.8));
+    this.enemyPreview = [];
+    const candidates = this.pool.slice();
+    for (let i = 0; i < count && candidates.length; i++) {
+      const char = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
+      const unit = new BattleUnit(char, this.stage);
+      unit.side = "enemy";
+      unit.cell = {x: 1 + (i % 5), y: Math.floor(i / 5)};
+      unit.maxHp = Math.round(unit.maxHp * (1 + this.stage * 0.06));
+      unit.hp = unit.maxHp;
+      unit.attack = Math.round(unit.attack * (1 + this.stage * 0.04));
+      this.enemyPreview.push(unit);
+    }
+  }
+  startBattle() {
+    if (!this.boardUnits.length || this.phase !== "planning") return;
+    this.phase = "battle";
+    const players = this.boardUnits.map(u => u.cloneForBattle("player", {x: this.board.indexOf(u) % 7, y: Math.floor(this.board.indexOf(u) / 7)}));
+    const enemies = this.enemyPreview.map(u => u.cloneForBattle("enemy", u.cell, 1 + this.stage * 0.06));
+    this.battle = new AutoBattler(players, enemies);
+    this.message = "Le combat est lancé. Les unités agissent automatiquement selon leur portée et leur vitesse.";
+    this.render();
+    this.battleTimer = window.setInterval(() => {
+      if (!this.battle || this.phase !== "battle") return;
+      this.battle.step();
+      this.render();
+      if (this.battle.done) {
+        window.clearInterval(this.battleTimer);
+        this.battleTimer = null;
+        this.finishBattle();
+      }
+    }, 420);
+  }
+  finishBattle() {
+    const won = this.battle.winner === "player";
+    if (won) {
+      this.wins++;
+      this.gold += 5;
+      this.message = "Victoire ! +5 or. Prépare la prochaine manche.";
+    } else {
+      this.losses++;
+      const damage = Math.min(22, 6 + this.stage * 2);
+      this.health = Math.max(0, this.health - damage);
+      this.message = "Défaite : -" + damage + " PV. Réorganise ton équipe et retente ta chance.";
+    }
+    this.phase = this.health <= 0 ? "defeat" : "result";
+    this.render();
+  }
+  nextRound() {
+    if (this.phase !== "result") return;
+    this.stage++;
+    this.round++;
+    const interest = Math.min(5, Math.floor(this.gold / 10));
+    const income = 5 + interest;
+    this.gold += income;
+    this.xp = Math.min(this.xp + 2, this.xpNeeded);
+    if (!this.shopLocked) this.refreshShop(true);
+    this.prepareEnemies();
+    this.phase = "planning";
+    this.message = "Manche " + this.stage + " : +" + income + " or (dont " + interest + " d'intérêt), +2 XP.";
+    this.render();
+  }
+  reset() {
+    if (this.battleTimer) window.clearInterval(this.battleTimer);
+    this.stage = 1; this.round = 1; this.gold = 10; this.level = 3; this.xp = 0;
+    this.health = 100; this.wins = 0; this.losses = 0; this.bench = []; this.board = new Array(28).fill(null);
+    this.shopLocked = false; this.selected = null; this.phase = "planning"; this.battle = null;
+    this.makeStartingUnit(); this.refreshShop(true); this.prepareEnemies(); this.message = "Nouvelle épreuve : à toi de jouer."; this.render();
+  }
+  unitCard(unit, source, index) {
+    const selected = this.selected && this.selected.source === source && this.selected.index === index;
+    const license = this.db.licenses.find(l => l.id === unit.license);
+    return '<button class="asb-unit ' + (selected ? "is-selected " : "") + (unit.stars > 1 ? "star-" + unit.stars : "") + '" data-unit-source="' + source + '" data-unit-index="' + index + '">' +
+      '<span class="asb-unit-cost cost-' + unit.cost + '">' + unit.cost + '</span><span class="asb-avatar">' + esc(letters(unit.name)) + '</span>' +
+      '<b>' + esc(unit.name) + '</b><small>' + esc(license ? license.name : unit.group) + '</small>' +
+      '<span class="asb-unit-meta">' + "★".repeat(unit.stars) + " · " + unit.maxHp + " PV" + '</span></button>';
+  }
+  renderBoard() {
+    const enemy = this.phase === "battle" && this.battle ? this.battle.enemy : this.enemyPreview;
+    const player = this.phase === "battle" && this.battle ? this.battle.player : this.boardUnits;
+    const getAt = (units, x, y) => units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
+    let html = '<div class="asb-board">';
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) {
+      const unit = y < 2 ? getAt(enemy, x, y) : getAt(player, x, y);
+      const idx = y * 7 + x;
+      const isPlayerCell = y >= 2;
+      html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '" data-cell="' + idx + '">' +
+        (unit ? '<span class="asb-mini-avatar">' + esc(letters(unit.name)) + '</span><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
+        '</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+  renderShop() {
+    return '<div class="asb-shop-grid">' + this.shop.map((c, i) => {
+      const cost = unitCost(c), license = this.db.licenses.find(l => l.id === c.license);
+      const owned = this.allUnits.filter(u => u.characterId === c.id).length;
+      return '<article class="asb-shop-card"><div class="asb-card-top"><span class="asb-unit-cost cost-' + cost + '">' + cost + ' OR</span><small>' + esc(license ? license.name : "") + '</small></div>' +
+        '<div class="asb-shop-avatar">' + esc(letters(c.name)) + '</div><h3>' + esc(c.name) + '</h3><p>' + esc(c.group || "Combattant") + '</p><small class="asb-owned">' + (owned ? owned + " exemplaire(s) possédé(s)" : "Nouveau recrutement") + '</small>' +
+        '<button class="asb-buy" data-buy="' + i + '" ' + (this.gold < cost || this.freeBench <= 0 && !this.canMerge(c.id) ? "disabled" : "") + '>RECRUTER · ' + cost + ' ◈</button></article>';
+    }).join("") + '</div>';
+  }
+  render() {
+    const planning = this.phase === "planning";
+    const playerTeam = this.boardUnits;
+    const traits = this.traits();
+    const status = this.phase === "battle" ? "COMBAT EN COURS" : this.phase === "result" ? "MANCHE TERMINÉE" : this.phase === "defeat" ? "ÉPREUVE TERMINÉE" : "PHASE DE PRÉPARATION";
+    this.app.innerHTML = '<div class="asb-game"><header class="asb-header"><div class="asb-brand"><span>ASB</span><div><b>ALL STAR BATTLEFIELD</b><small>ÉPREUVES DE CONVERGENCE</small></div></div><div class="asb-header-actions"><span class="asb-phase">' + status + '</span><button id="asb-home" class="asb-secondary">QUITTER</button></div></header>' +
+      '<section class="asb-hud"><div><small>MANCHE</small><b>' + this.stage + '</b></div><div><small>PV</small><b class="health">' + this.health + '</b></div><div><small>OR</small><b class="gold-text">◈ ' + this.gold + '</b></div><div><small>NIVEAU</small><b>' + this.level + '</b></div><div><small>XP</small><b>' + this.xp + ' / ' + this.xpNeeded + '</b></div><div><small>VICTOIRES</small><b>' + this.wins + '</b></div></section>' +
+      '<main class="asb-layout"><section class="asb-main"><div class="asb-board-heading"><div><small>ARÈNE DE CONVERGENCE</small><h1>TON CHAMP DE BATAILLE</h1></div><span>' + playerTeam.length + ' / ' + this.level + ' unités déployées</span></div>' +
+      this.renderBoard() +
+      '<div class="asb-bench-head"><b>BANC DE RÉSERVE</b><small>' + this.bench.length + ' / 9</small></div><div class="asb-bench">' + Array.from({length:9}, (_, i) => this.bench[i] ? this.unitCard(this.bench[i], "bench", i) : '<div class="asb-bench-empty">+' + (i + 1) + '</div>').join("") + '</div>' +
+      '<div class="asb-traits"><b>SYNERGIES ACTIVES</b>' + (traits.length ? traits.map(t => '<span class="asb-trait">' + esc(t.name) + ' <b>' + t.count + '</b></span>').join("") : '<small>Déploie au moins deux personnages du même univers.</small>') + '</div></section>' +
+      '<aside class="asb-side"><section class="asb-panel"><div class="asb-panel-heading"><div><small>ADVERSAIRES</small><h2>VAGUE ' + this.stage + '</h2></div><span>' + this.enemyPreview.length + ' unités</span></div><p class="asb-message">' + esc(this.message) + '</p><div class="asb-enemy-list">' + this.enemyPreview.map(u => '<span>' + esc(u.name) + '</span>').join("") + '</div></section>' +
+      '<section class="asb-panel asb-shop-panel"><div class="asb-panel-heading"><div><small>RECRUTEMENT</small><h2>LA BOUTIQUE</h2></div><button id="asb-lock" class="asb-secondary">' + (this.shopLocked ? "🔒" : "🔓") + '</button></div>' +
+      (planning ? this.renderShop() : '<p class="asb-message">La boutique sera disponible à la prochaine phase de préparation.</p>') +
+      '<div class="asb-shop-actions"><button id="asb-reroll" class="asb-secondary" ' + (!planning || this.gold < 2 ? "disabled" : "") + '>↻ Actualiser · 2 or</button><button id="asb-xp" class="asb-secondary" ' + (!planning || this.gold < 4 || this.level >= 9 ? "disabled" : "") + '>Acheter 4 XP · 4 or</button></div></section>' +
+      '<section class="asb-panel asb-selected-panel"><small>GESTION DES UNITÉS</small><p>' + (this.selected ? "Un personnage est sélectionné. Choisis une case de ton camp ou vends-le." : "Sélectionne un personnage sur le banc ou le plateau.") + '</p><button id="asb-sell" class="asb-secondary" ' + (!planning || !this.selected ? "disabled" : "") + '>VENDRE LE PERSONNAGE SÉLECTIONNÉ</button></section>' +
+      '<section class="asb-panel asb-actions-panel">' +
+      (planning ? '<button id="asb-fight" class="asb-primary" ' + (!playerTeam.length ? "disabled" : "") + '>LANCER LE COMBAT AUTOMATIQUE ↗</button>' :
+       this.phase === "result" ? '<button id="asb-next" class="asb-primary">MANCHE SUIVANTE ↗</button>' :
+       this.phase === "defeat" ? '<button id="asb-restart" class="asb-primary">RECOMMENCER L’ÉPREUVE</button>' :
+       '<p>Le combat se déroule automatiquement…</p>') +
+      '</section></aside></main></div>';
+    this.bind();
+  }
+  bind() {
+    this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };
+    this.app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(Number(b.dataset.buy)));
+    this.app.querySelectorAll("[data-unit-source]").forEach(b => b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex)));
+    this.app.querySelectorAll("[data-cell]").forEach(b => b.onclick = () => this.placeAt(Number(b.dataset.cell)));
+    this.app.querySelector("#asb-lock").onclick = () => this.lockShop();
+    this.app.querySelector("#asb-reroll").onclick = () => { if (this.phase === "planning" && this.gold >= 2) { this.refreshShop(); this.render(); } };
+    this.app.querySelector("#asb-xp").onclick = () => this.buyXp();
+    this.app.querySelector("#asb-sell").onclick = () => this.sellSelected();
+    this.app.querySelector("#asb-fight")?.addEventListener("click", () => this.startBattle());
+    this.app.querySelector("#asb-next")?.addEventListener("click", () => this.nextRound());
+    this.app.querySelector("#asb-restart")?.addEventListener("click", () => this.reset());
+  }
+  destroy() { if (this.battleTimer) clearInterval(this.battleTimer); }
+}
+
 export function mountSolo(app, db, goHome) {
-  let team=[], wave=1, gold=8, offers=[], log=[], phase="shop", wins=0;
-  const pool=()=>db.characters.filter(c=>c.status!=="archived");
-  const pickOffers=()=>{const p=[...pool()];offers=[];while(p.length&&offers.length<5){const i=Math.floor(Math.random()*p.length);offers.push(p.splice(i,1)[0]);}};
-  const unit=(c)=>({...c,...statOf(c),cost:costOf(c)});
-  pickOffers();
-  function render(){
-    app.innerHTML=`<div class="solo-shell">
-      <header class="solo-top"><div><small>ALL STAR BATTLEFIELD · ÉPREUVES SOLO</small><h1>ÉPREUVES DE CONVERGENCE</h1></div><button id="solo-home" class="outline">← ACCUEIL</button></header>
-      <section class="solo-summary"><div><small>ÉPREUVE</small><b>${wave} / 3</b></div><div><small>VICTOIRES</small><b>${wins}</b></div><div><small>OR</small><b>◈ ${gold}</b></div><div><small>ÉQUIPE</small><b>${team.length} / 3</b></div></section>
-      ${phase==="shop"?shop():phase==="battle"?battle():result()}
-    </div>`;
-    document.querySelector("#solo-home").onclick=goHome;
-    if(phase==="shop"){
-      document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
-      document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{team.splice(Number(b.dataset.remove),1);render()});
-      document.querySelector("#refresh").onclick=()=>{if(gold<1)return;gold--;pickOffers();render()};
-      document.querySelector("#fight").onclick=()=>{phase="battle";resolveBattle();render()};
-    } else if(phase==="result") {
-      document.querySelector("#continue").onclick=()=>{if(wave>=3){phase="complete"}else{wave++;gold+=3;phase="shop";pickOffers()}render()};
-      document.querySelector("#restart").onclick=()=>{team=[];wave=1;gold=8;wins=0;phase="shop";pickOffers();render()};
-    } else if(phase==="battle") document.querySelector("#battle-next").onclick=()=>{phase="result";render()};
-    if(phase==="complete"){
-      document.querySelector("#restart").onclick=()=>{team=[];wave=1;gold=8;wins=0;phase="shop";pickOffers();render()};
-    }
-  }
-  function shop(){return `<main class="solo-content"><section class="solo-panel"><div class="solo-heading"><div><small>PHASE 1 · RECRUTEMENT</small><h2>Compose ton équipe</h2><p>Recrute jusqu'à trois personnages issus des univers disponibles.</p></div><button id="refresh" class="outline">↻ Relancer · 1 or</button></div><div class="offer-grid">${offers.map(c=>{const cost=costOf(c);return `<article class="unit-card"><small>${esc(db.licenses.find(l=>l.id===c.license)?.name||"Univers")}</small><h3>${esc(c.name)}</h3><p>${esc(c.group||"Combattant")}</p><div class="unit-stats">PV ${statOf(c).hp} · ATQ ${statOf(c).attack}</div><button data-buy="${esc(c.id)}" class="gold" ${team.length>=3||gold<cost||team.some(t=>t.id===c.id)?"disabled":""}>Recruter · ${cost} ◈</button></article>`}).join("")}</div></section><section class="solo-panel"><div class="solo-heading"><div><small>TON ÉQUIPE</small><h2>Les combattants</h2></div><span class="solo-note">3 places maximum</span></div><div class="team-grid">${[0,1,2].map(i=>team[i]?`<article class="team-slot filled"><b>${esc(team[i].name)}</b><small>${esc(db.licenses.find(l=>l.id===team[i].license)?.name||"")}</small><button data-remove="${i}" class="remove-unit">Retirer</button></article>`:`<div class="team-slot"><span>＋</span><small>Emplacement libre</small></div>`).join("")}</div><button id="fight" class="gold fight-button" ${team.length===0?"disabled":""}>LANCER LE COMBAT ↗</button></section></main>`;}
-  function resolveBattle(){
-    const enemyPower=68+wave*26;
-    let friendly=team.reduce((s,c)=>s+c.hp+c.attack*5,0);
-    let enemy=enemyPower*3.1;
-    log=[];
-    let round=1;
-    while(friendly>0&&enemy>0&&round<=12){
-      const dmg=team.reduce((s,c)=>s+c.attack*c.speed,0);
-      enemy-=dmg;log.push("Tour "+round+" : ton équipe inflige "+dmg+" dégâts.");
-      if(enemy<=0)break;
-      friendly-=enemyPower;log.push("Les adversaires ripostent : "+enemyPower+" dégâts.");
-      round++;
-    }
-    const won=enemy<=0;
-    if(won){wins++;gold+=3;log.push("Victoire ! +3 or.");}
-    else log.push("Défaite : l'équipe adverse prend le dessus.");
-    battleWon=won;
-  }
-  let battleWon=false;
-  function battle(){return `<main class="solo-content"><section class="solo-panel"><small>PHASE 2 · COMBAT AUTOMATIQUE</small><h2>${battleWon?"Victoire de ton équipe":"Combat en cours"}</h2><p>Les deux équipes s'affrontent automatiquement. Voici le déroulement simulé.</p><div class="battle-sides"><div><small>TON ÉQUIPE</small>${team.map(c=>`<b>${esc(c.name)}</b>`).join("")}</div><div><small>ÉQUIPE ADVERSE</small><b>Escouade de convergence</b><span>Menace niveau ${wave}</span></div></div><div class="combat-log">${log.map(x=>`<p>${esc(x)}</p>`).join("")}</div><button id="battle-next" class="gold fight-button">Voir le résultat</button></section></main>`;}
-  function result(){if(phase==="complete")return `<main class="solo-content"><section class="solo-panel result-panel"><small>ÉPREUVE TERMINÉE</small><h2>Trois vagues traversées !</h2><p>Tu as remporté ${wins} victoire(s) avec ton équipe.</p><button id="restart" class="gold">Recommencer</button></section></main>`;return `<main class="solo-content"><section class="solo-panel result-panel"><small>RÉSULTAT · VAGUE ${wave}</small><h2>${battleWon?"Victoire !":"Défaite…"}</h2><p>${battleWon?"Ton équipe a remporté le combat. Tu gagnes 3 or.":"Cette équipe n'a pas réussi à vaincre la vague."}</p><button id="${battleWon?"continue":"restart"}" class="gold">${battleWon?(wave===3?"Terminer l'épreuve":"Vague suivante ↗"):"Recommencer l'épreuve"}</button></section></main>`;}
-  render();
-  return ()=>{};
+  const game = new SoloMode(app, db, goHome);
+  return () => game.destroy();
 }
