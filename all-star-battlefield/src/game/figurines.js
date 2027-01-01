@@ -93,9 +93,19 @@ function gokuSpike(scene,mat,from,to,radius){
  const mesh=new THREE.Mesh(new THREE.ConeGeometry(radius,direction.length(),12),mat);
  mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());scene.add(mesh);return mesh;
 }
+
+function gokuCurve(scene,points,mat,radius=.018){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+ const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,radius,8,false),mat);scene.add(mesh);return mesh;
+}
+function gokuTaperedLimb(scene,mat,a,b,r1,r2){
+ const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),dir=new THREE.Vector3().subVectors(end,start);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),24,1),mat);
+ mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());scene.add(mesh);return mesh;
+}
 function buildGoku(scene){
  const skin=gokuMaterial(0xf0bd91), skinShadow=gokuMaterial(0xc98565), hair=gokuMaterial(0x171719,.48), hairLight=gokuMaterial(0x343238,.42);
- const orange=gokuMaterial(0xe87516,.78), orangeLight=gokuMaterial(0xff9828), blue=gokuMaterial(0x174b9b,.62), blueLight=gokuMaterial(0x2868c5);
+ const orange=gokuMaterial(0xe87516,.78), orangeLight=gokuMaterial(0xff9828), orangeShadow=gokuMaterial(0xb94f0d), blue=gokuMaterial(0x174b9b,.62), blueLight=gokuMaterial(0x2868c5);
  const beltMat=gokuMaterial(0x173f87), boot=gokuMaterial(0x16478e,.5), bootLight=gokuMaterial(0x2866b5), gold=gokuMaterial(0xe7bd58,.4,.18), dark=gokuMaterial(0x211d20), eyeWhite=gokuMaterial(0xfff0d9);
  // Collector plinth, layered with a warm metallic rim.
  gokuMesh(scene,new THREE.CylinderGeometry(1.02,1.12,.2,64),gokuMaterial(0x26394c,.34,.45),0,.12,0);
@@ -104,23 +114,23 @@ function buildGoku(scene){
  // Boots and legs, with the characteristic loose orange gi trousers.
  for(const side of [-1,1]){
   const x=side*.235;
-  gokuSphere(scene,orange,x,.55,0,.205,.48,.235);
+  gokuSphere(scene,orange,x,.55,0,.205,.48,.235);\n  gokuCurve(scene,[[x-.12,.78,.205],[x-.08,.58,.238],[x-.12,.37,.22]],orangeShadow,.012);
   gokuSphere(scene,orangeLight,x,.48,.16,.12,.27,.055);
   gokuSphere(scene,boot,x,.31,.045,.205,.17,.27);
-  gokuSphere(scene,bootLight,x,.25,.19,.19,.075,.16);
+  gokuSphere(scene,bootLight,x,.25,.19,.19,.075,.16);\n  gokuCurve(scene,[[x-.15,.32,.29],[x,.29,.35],[x+.15,.32,.29]],gold,.012);
   gokuSphere(scene,gold,x,.42,.045,.218,.055,.235);
   gokuMesh(scene,new THREE.BoxGeometry(.035,.22,.025),orangeLight,x-side*.045,.55,.215,[1,1,1],[0,0,side*.12]);
  }
  // Compact torso with blue undershirt visible at neck and sleeves.
  gokuSphere(scene,blue,0,1.43,0,.39,.49,.285);
  gokuSphere(scene,orange,0,1.43,.045,.43,.48,.29);
- gokuSphere(scene,blue,0,1.79,.025,.19,.16,.21);
+ gokuSphere(scene,blue,0,1.79,.025,.19,.16,.21);\n // Blue inner gi forms a visible V at the collar instead of a flat color patch.\n gokuMesh(scene,new THREE.ConeGeometry(.19,.34,3),blueLight,0,1.68,.275,[1,1,1],[Math.PI,0,0]);\n gokuCurve(scene,[[-.2,1.78,.23],[-.12,1.66,.31],[0,1.56,.34],[.12,1.66,.31],[.2,1.78,.23]],blueLight,.025);
  // Gi lapels: two sculpted blue-edged folds crossing the chest.
  gokuMesh(scene,new THREE.BoxGeometry(.13,.47,.055),blueLight,-.105,1.53,.292,[1,1,1],[0,0,-.42]);
  gokuMesh(scene,new THREE.BoxGeometry(.13,.47,.055),blueLight,.105,1.53,.292,[1,1,1],[0,0,.42]);
  // Belt and knot, with two visible hanging tails.
  gokuMesh(scene,new THREE.CylinderGeometry(.405,.405,.105,32),beltMat,0,1.08,0);
- gokuSphere(scene,blueLight,0,1.08,.31,.105,.09,.045);
+ gokuSphere(scene,blueLight,0,1.08,.31,.105,.09,.045);\n gokuCurve(scene,[[-.39,1.13,.12],[-.2,1.1,.28],[0,1.12,.34],[.2,1.1,.28],[.39,1.13,.12]],blueLight,.018);
  gokuMesh(scene,new THREE.BoxGeometry(.12,.34,.045),blueLight,-.17,.88,.3,[1,1,1],[0,0,-.22]);
  gokuMesh(scene,new THREE.BoxGeometry(.12,.28,.045),blueLight,.16,.91,.3,[1,1,1],[0,0,.28]);
  // Shoulders, arms, blue wristbands and oversized fists.
@@ -129,12 +139,12 @@ function buildGoku(scene){
   const upper=gokuMesh(scene,new THREE.CapsuleGeometry(.125,.34,6,12),skin,side*.49,1.42,.04,[1,1,1],[0,0,side*-.26]);
   gokuMesh(scene,new THREE.CapsuleGeometry(.13,.25,6,12),skin,side*.56,1.17,.12,[1,1,1],[0,0,side*.18]);
   gokuMesh(scene,new THREE.CylinderGeometry(.145,.145,.12,24),blueLight,side*.56,1.02,.12,[1,1,1],[0,0,side*.18]);
-  gokuSphere(scene,skin,side*.57,.88,.16,.17,.16,.16);
+  gokuTaperedLimb(scene,skin,[side*.56,1.24,.12],[side*.57,.99,.15],.125,.105);\n  gokuSphere(scene,skin,side*.57,.88,.16,.17,.16,.16);
   for(let i=0;i<3;i++)gokuSphere(scene,skin,side*(.51+i*.055),.88,.285,.045,.07,.045);
  }
  // Neck and oversized expressive face.
  gokuSphere(scene,skin,0,1.91,.015,.19,.2,.18);
- gokuSphere(scene,skin,0,2.22,.035,.43,.48,.365);
+ gokuSphere(scene,skin,0,2.22,.035,.43,.48,.365);\n // Jawline and cheek planes soften the oversized head silhouette.\n gokuSphere(scene,skinShadow,0,1.99,.17,.28,.11,.22);
  // Ears and ear folds.
  for(const side of [-1,1]){
   gokuSphere(scene,skin,side*.405,2.2,.015,.105,.15,.095);
@@ -162,9 +172,9 @@ function buildGoku(scene){
   gokuSphere(scene,eyeWhite,side*.16,2.22,.361,.09,.105,.035);
   gokuSphere(scene,dark,side*.16,2.22,.394,.038,.075,.02);
   gokuSphere(scene,eyeWhite,side*.147,2.245,.412,.012,.02,.008);
-  gokuSphere(scene,skinShadow,side*.29,2.08,.315,.07,.025,.02);
+  gokuSphere(scene,skinShadow,side*.29,2.08,.315,.07,.025,.02);\n  gokuCurve(scene,[[side*.27,2.13,.337],[side*.31,2.1,.338],[side*.34,2.07,.32]],skinShadow,.009);
  }
- gokuSphere(scene,skinShadow,0,2.14,.39,.045,.06,.035);
+ gokuSphere(scene,skinShadow,0,2.14,.39,.045,.06,.035);\n gokuCurve(scene,[[-.045,2.105,.4],[0,2.095,.415],[.045,2.105,.4]],skinShadow,.009);
  gokuMesh(scene,new THREE.TorusGeometry(.105,.012,8,24,Math.PI),dark,0,2.035,.358,[1,.48,1],[0,0,Math.PI]);
  // A subtle orange gi emblem on the back-facing chest panel.
  gokuSphere(scene,gold,0,1.45,.342,.085,.085,.018);
