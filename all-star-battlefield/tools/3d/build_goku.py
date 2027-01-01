@@ -180,9 +180,8 @@ area("Key softbox",(4,6,6),850,5,(1,.82,.67))
 area("Cool fill",(-4,3,4),600,4,(.55,.72,1))
 area("Rim light",(0,4,-4),1000,3,(1,.58,.32))
 bpy.ops.object.camera_add(location=(4.8,3.0,8.5));cam=bpy.context.object;cam.name="Goku • three-quarter camera";cam.rotation_euler=(Vector((0,1.75,0))-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.lens=55
-scene=bpy.context.scene;scene.camera=cam;scene.render.engine="BLENDER_EEVEE_NEXT";scene.eevee.taa_render_samples=64
-scene.render.resolution_x=1024;scene.render.resolution_y=1024;scene.render.resolution_percentage=100
-scene.render.image_settings.file_format="PNG";scene.render.filepath="//goku-preview.png"
+scene=bpy.context.scene;scene.camera=cam
+# Rendering is not part of the asset pipeline; avoid engine-specific settings so Blender builds remain compatible.
 # Apply smooth shading and export the complete model, preserving the studio render setup outside export selection.
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.context.scene.objects:
