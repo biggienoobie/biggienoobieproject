@@ -83,3 +83,29 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .asb-selected-panel button{width:100%;font-size:7px}.asb-actions-panel p{margin:0;color:#a7bac8;font-size:9px;text-align:center}
 @media(max-width:980px){.asb-layout{grid-template-columns:1fr}.asb-side{display:grid;grid-template-columns:1fr 1fr}.asb-actions-panel,.asb-selected-panel{align-self:start}}
 @media(max-width:600px){.asb-header{align-items:flex-start}.asb-brand b{font-size:13px}.asb-phase{display:none}.asb-hud{gap:0;justify-content:space-around}.asb-hud small{font-size:6px}.asb-hud b{font-size:17px}.asb-layout{padding:8px;gap:9px}.asb-board{gap:2px;padding:5px;border-radius:5px}.asb-hex{aspect-ratio:.95;border-radius:3px;padding:1px}.asb-mini-avatar{width:clamp(15px,5vw,25px);height:clamp(15px,5vw,25px);font-size:9px}.asb-hex b{font-size:6px}.asb-hex small{font-size:5px}.asb-hex i{bottom:2px;height:2px}.asb-bench{gap:3px;padding:5px}.asb-bench-empty,.asb-unit{min-height:61px}.asb-unit b{font-size:6px}.asb-unit small{display:none}.asb-avatar{width:21px;height:21px;font-size:8px}.asb-unit-cost{top:2px;left:2px;font-size:6px}.asb-side{display:flex}.asb-shop-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.asb-shop-card{padding:6px 2px}.asb-card-top{justify-content:center}.asb-card-top>small{display:none}.asb-shop-avatar{width:27px;height:27px;font-size:10px;margin:6px 0 3px}.asb-shop-card h3{font-size:10px;line-height:1.1;min-height:22px;overflow-wrap:anywhere}.asb-shop-card p,.asb-owned{display:none}.asb-buy{padding:7px 1px;font-size:6px}.asb-shop-actions{grid-template-columns:1fr 1fr}.asb-board-heading h1{font-size:20px}.asb-board-heading>span{font-size:8px}}
+
+
+/* Larger 8-row battlefield and character portraits in the shop */
+.asb-board{grid-template-rows:repeat(8,minmax(54px,1fr));}
+.asb-shop-card{justify-content:flex-start;min-height:180px;padding:10px 7px}
+.asb-shop-portrait{display:grid;place-items:center;width:78px;height:78px;margin:4px auto 8px;overflow:hidden;border:2px solid #d8bd79;border-radius:18px;background:radial-gradient(circle at 35% 20%,#8298a7,#273b4d 58%,#111c29);box-shadow:0 5px 14px #0005,inset 0 0 18px #fff2}
+.asb-shop-portrait span{font-size:38px;line-height:1;text-shadow:0 3px 7px #0008}
+.asb-shop-portrait img{width:100%;height:100%;object-fit:cover}
+.asb-shop-portrait.license-yugioh{background:radial-gradient(circle at 30% 20%,#bca1d4,#493b69 65%,#211b36)}
+.asb-shop-portrait.license-pokemon{background:radial-gradient(circle at 30% 20%,#f4d78b,#a34b42 65%,#34202a)}
+.asb-shop-portrait.license-final-fantasy{background:radial-gradient(circle at 30% 20%,#b8c5e1,#4a527a 65%,#1d2039)}
+.asb-shop-portrait.license-dragon-ball{background:radial-gradient(circle at 30% 20%,#f4b65d,#a64c27 65%,#3b211b)}
+.asb-shop-card h3{margin:0 0 5px;font:800 16px "Barlow Condensed";color:#f3e7c7}
+.asb-shop-card .asb-owned{min-height:14px;margin:0;color:#9eb7c4;font-size:7px}
+.asb-shop-empty{display:grid;place-items:center;border-style:dashed;background:#14233388}
+.asb-empty-slot{color:#7d91a0;font-size:9px;letter-spacing:1px}
+.asb-hex{min-height:0}
+@media(max-width:600px){
+ .asb-board{grid-template-rows:repeat(8,minmax(35px,1fr));gap:2px;padding:4px}
+ .asb-shop-card{min-height:126px;padding:5px 2px}
+ .asb-shop-portrait{width:42px;height:42px;border-radius:11px;margin:3px auto 5px}
+ .asb-shop-portrait span{font-size:22px}
+ .asb-shop-card h3{font-size:10px;min-height:22px}
+ .asb-shop-card .asb-owned{display:none}
+ .asb-buy{margin-top:auto}
+}

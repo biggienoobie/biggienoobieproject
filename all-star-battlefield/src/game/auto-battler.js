@@ -25,7 +25,7 @@ export class AutoBattler {
       {x: unit.cell.x, y: unit.cell.y + Math.sign(target.cell.y - unit.cell.y)},
       {x: unit.cell.x + Math.sign(target.cell.x - unit.cell.x), y: unit.cell.y + Math.sign(target.cell.y - unit.cell.y)}
     ];
-    const next = choices.find(p => (p.x !== unit.cell.x || p.y !== unit.cell.y) && p.x >= 0 && p.x < 7 && p.y >= 0 && p.y < 4 && !this.occupied(p.x, p.y));
+    const next = choices.find(p => (p.x !== unit.cell.x || p.y !== unit.cell.y) && p.x >= 0 && p.x < 7 && p.y >= 0 && p.y < 8 && !this.occupied(p.x, p.y));
     if (next) unit.cell = next;
   }
   step() {

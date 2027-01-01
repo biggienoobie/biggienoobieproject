@@ -66,8 +66,9 @@ export class SoloMode {
     if (this.gold < cost) { this.message = "Pas assez d'or pour recruter " + character.name + "."; this.render(); return; }
     if (this.freeBench <= 0 && !this.canMerge(character.id)) { this.message = "Ton banc est plein. Place ou vends un personnage."; this.render(); return; }
     this.gold -= cost;
+    this.shop[index] = null;
     this.addUnit(new BattleUnit(character, this.stage));
-    this.message = character.name + " rejoint ton équipe.";
+    this.message = this.displayName(character) + " rejoint ton équipe.";
     this.render();
   }
   canMerge(characterId) {
@@ -76,27 +77,37 @@ export class SoloMode {
   }
   addUnit(unit) {
     this.bench.push(unit);
-    let merged = true;
-    while (merged) {
-      merged = false;
-      const candidates = this.allUnits.filter(u => u.characterId === unit.characterId && u.stars === unit.stars);
-      if (candidates.length >= 3 && unit.stars < 3) {
-        const trio = candidates.slice(0, 3);
-        const first = trio[0];
-        const boardIndex = this.board.indexOf(first);
-        for (const old of trio) {
-          const index = this.board.indexOf(old);
-          if (index >= 0) this.board[index] = null;
-          else this.bench.splice(this.bench.indexOf(old), 1);
-        }
-        const upgraded = new BattleUnit(this.pool.find(c => c.id === unit.characterId), this.stage, unit.stars + 1);
-        if (boardIndex >= 0) this.board[boardIndex] = upgraded;
-        else this.bench.push(upgraded);
-        unit = upgraded;
-        this.message = "Fusion ! " + unit.name + " passe " + unit.stars + " étoiles.";
-        merged = true;
+    let current = unit;
+    while (current && current.stars < 3) {
+      const copies = this.allUnits.filter(u => u.characterId === current.characterId && u.stars === current.stars);
+      if (copies.length < 3) break;
+      const trio = copies.slice(0, 3);
+      const boardSlots = trio.map(u => this.board.indexOf(u)).filter(i => i >= 0);
+      const benchSlots = trio.filter(u => this.bench.includes(u));
+      const destination = boardSlots.length ? Math.min(...boardSlots) : -1;
+      for (const old of trio) {
+        const boardIndex = this.board.indexOf(old);
+        if (boardIndex >= 0) this.board[boardIndex] = null;
+        const benchIndex = this.bench.indexOf(old);
+        if (benchIndex >= 0) this.bench.splice(benchIndex, 1);
       }
+      const character = this.pool.find(c => c.id === current.characterId);
+      const upgraded = new BattleUnit(character, this.stage, current.stars + 1);
+      if (destination >= 0) this.board[destination] = upgraded;
+      else this.bench.push(upgraded);
+      current = upgraded;
+      this.message = "Fusion ! " + this.displayName(upgraded) + " passe " + upgraded.stars + " étoiles.";
     }
+  }
+  displayName(character) {
+    return String(character?.name || "Personnage").split(" — ")[0].trim();
+  }
+  portraitSymbol(character) {
+    const symbols = {
+      dofus: "⚔", mushroom: "🍄", yugioh: "✦", pokemon: "⚡", valorant: "◎",
+      "resident-evil": "♜", "final-fantasy": "✧", zelda: "🛡", sonic: "💨", "dragon-ball": "龍"
+    };
+    return symbols[character?.license] || "✦";
   }
   select(source, index) {
     this.selected = {source, index};
@@ -173,14 +184,17 @@ export class SoloMode {
       const char = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
       const unit = new BattleUnit(char, this.stage);
       unit.side = "enemy";
-      unit.cell = {x: 1 + (i % 5), y: Math.floor(i / 5)};
+      unit.cell = {x: i % 7, y: Math.floor(i / 7)};
       this.enemyPreview.push(unit);
     }
   }
   startBattle() {
     if (!this.boardUnits.length || this.phase !== "planning") return;
     this.phase = "battle";
-    const players = this.boardUnits.map(u => u.cloneForBattle("player", {x: this.board.indexOf(u) % 7, y: Math.floor(this.board.indexOf(u) / 7)}));
+    const players = this.boardUnits.map(u => {
+      const boardIndex = this.board.indexOf(u);
+      return u.cloneForBattle("player", {x: boardIndex % 7, y: 4 + Math.floor(boardIndex / 7)});
+    });
     const traitCounts = {};
     players.forEach(u => traitCounts[u.license] = (traitCounts[u.license] || 0) + 1);
     players.forEach(u => {
@@ -255,9 +269,8 @@ export class SoloMode {
     const selected = this.selected && this.selected.source === source && this.selected.index === index;
     const license = this.db.licenses.find(l => l.id === unit.license);
     return '<button class="asb-unit ' + (selected ? "is-selected " : "") + (unit.stars > 1 ? "star-" + unit.stars : "") + '" data-unit-source="' + source + '" data-unit-index="' + index + '">' +
-      '<span class="asb-unit-cost cost-' + unit.cost + '">' + unit.cost + '</span><span class="asb-avatar">' + esc(letters(unit.name)) + '</span>' +
-      '<b>' + esc(unit.name) + '</b><small>' + esc(license ? license.name : unit.group) + '</small>' +
-      '<span class="asb-unit-meta">' + "★".repeat(unit.stars) + " · " + unit.maxHp + " PV" + '</span></button>';
+      '<span class="asb-unit-cost cost-' + unit.cost + '">' + unit.cost + '</span><span class="asb-avatar">' + esc(this.portraitSymbol(unit)) + '</span>' +
+      '<b>' + esc(this.displayName(unit)) + '</b><span class="asb-unit-meta">' + "★".repeat(unit.stars) + " · " + unit.maxHp + " PV" + '</span></button>';
   }
   renderBoard() {
     const enemy = this.phase === "battle" && this.battle ? this.battle.enemy : this.enemyPreview;
@@ -267,10 +280,10 @@ export class SoloMode {
       return units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
     };
     let html = '<div class="asb-board">';
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) {
-      const unit = y < 2 ? getAt(enemy, x, y) : getAt(player, x, y);
-      const idx = y * 7 + x;
-      const isPlayerCell = y >= 2;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 7; x++) {
+      const unit = y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
+      const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
+      const isPlayerCell = y >= 4;
       html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '" data-cell="' + idx + '">' +
         (unit ? '<span class="asb-mini-avatar">' + esc(letters(unit.name)) + '</span><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
         '</button>';
@@ -280,10 +293,12 @@ export class SoloMode {
   }
   renderShop() {
     return '<div class="asb-shop-grid">' + this.shop.map((c, i) => {
-      const cost = unitCost(c), license = this.db.licenses.find(l => l.id === c.license);
+      if (!c) return '<article class="asb-shop-card asb-shop-empty"><div class="asb-empty-slot">RECRUTÉ</div></article>';
+      const cost = unitCost(c);
       const owned = this.allUnits.filter(u => u.characterId === c.id).length;
-      return '<article class="asb-shop-card"><div class="asb-card-top"><span class="asb-unit-cost cost-' + cost + '">' + cost + ' OR</span><small>' + esc(license ? license.name : "") + '</small></div>' +
-        '<div class="asb-shop-avatar">' + esc(letters(c.name)) + '</div><h3>' + esc(c.name) + '</h3><p>' + esc(c.group || "Combattant") + '</p><small class="asb-owned">' + (owned ? owned + " exemplaire(s) possédé(s)" : "Nouveau recrutement") + '</small>' +
+      const portrait = c.portrait ? '<img src="' + esc(c.portrait) + '" alt="' + esc(this.displayName(c)) + '">' : '<span>' + esc(this.portraitSymbol(c)) + '</span>';
+      return '<article class="asb-shop-card"><div class="asb-shop-portrait license-' + esc(c.license) + '">' + portrait + '</div><h3>' + esc(this.displayName(c)) + '</h3>' +
+        '<small class="asb-owned">' + (owned ? owned + " possédé(s)" : "") + '</small>' +
         '<button class="asb-buy" data-buy="' + i + '" ' + (this.gold < cost || this.freeBench <= 0 && !this.canMerge(c.id) ? "disabled" : "") + '>RECRUTER · ' + cost + ' ◈</button></article>';
     }).join("") + '</div>';
   }
