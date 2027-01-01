@@ -137,7 +137,7 @@ for side in (-1,1):
     curve("Strong eyebrow",[(side*.34,2.31,.47),(side*.21,2.36,.51),(side*.08,2.31,.51)],.045,black)
 # Nose, smile, cheek accents and chin.
 uv("Nose",(0,1.99,.53),(.055,.07,.045),skin_light,40,28,2)
-curve("Mouth",( -.13,1.84,.49),(0,1.81,.53),(.13,1.84,.49),.018,black)
+curve("Mouth",[(-.13,1.84,.49),(0,1.81,.53),(.13,1.84,.49)],.018,black)
 for side in (-1,1):
     for j in range(2):
         curve("Cheek line",[(side*.32,1.94-j*.05,.48),(side*.39,1.96-j*.05,.45)],.009,skin_light,10)
