@@ -116,8 +116,7 @@ export class SoloMode {
   }
   placeAt(cellIndex) {
     if (this.phase !== "planning" || !this.selected) return;
-    const row = Math.floor(cellIndex / 7);
-    if (row < 2) { this.message = "Tu peux uniquement placer tes unités sur les deux rangées de ton camp."; this.render(); return; }
+    if (cellIndex < 0 || cellIndex >= 28) return;
     const currentCount = this.boardUnits.length;
     const occupant = this.board[cellIndex];
     const source = this.selected;
@@ -276,7 +275,7 @@ export class SoloMode {
     const enemy = this.phase === "battle" && this.battle ? this.battle.enemy : this.enemyPreview;
     const player = this.phase === "battle" && this.battle ? this.battle.player : this.boardUnits;
     const getAt = (units, x, y) => {
-      if (this.phase !== "battle" && y >= 2) return this.board[y * 7 + x];
+      if (this.phase !== "battle" && y >= 4) return this.board[(y - 4) * 7 + x];
       return units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
     };
     let html = '<div class="asb-board">';
@@ -284,7 +283,7 @@ export class SoloMode {
       const unit = y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
       const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
       const isPlayerCell = y >= 4;
-      html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '" data-cell="' + idx + '">' +
+      html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
         (unit ? '<span class="asb-mini-avatar">' + esc(letters(unit.name)) + '</span><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
         '</button>';
     }
