@@ -2,7 +2,8 @@ const STORAGE_KEY = "all-star-battlefield-devmode-v1";
 const clone = value => JSON.parse(JSON.stringify(value));
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 const TITLES = { characters:"Personnages", licenses:"Licences", synergies:"Synergies", pending:"À traiter" };
-const ICONS = { characters:"♟", licenses:"◎", synergies:"✦", pending:"◷" };\nimport { mountFigurines, unmountFigurines } from "./game/figurines.js";
+const ICONS = { characters:"♟", licenses:"◎", synergies:"✦", pending:"◷" };
+import { mountFigurines, unmountFigurines } from "./game/figurines.js";
 
 export function mountDevMode(app, db, onBack, initialTab = "characters") {
   let tab = initialTab;
