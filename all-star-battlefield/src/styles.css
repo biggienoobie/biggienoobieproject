@@ -150,3 +150,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .asb-unit-figurine{display:block;width:100%;height:100%;object-fit:contain}
 .asb-avatar{overflow:hidden}
 @media(max-width:600px){.dm-profile-art{flex-basis:132px;width:132px;height:154px}.dm-figurine-view{height:128px}}
+
+/* DevMode fiche navigation + larger premium figurine viewport */
+.dm-detail-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dm-detail-actions #dm-prev,.dm-detail-actions #dm-next{min-width:32px;font-size:17px;line-height:1;padding:6px 9px}.dm-profile-art{flex-basis:220px;width:220px;height:246px;background:radial-gradient(ellipse at 50% 24%,#516b80,#1a2a3c 72%);box-shadow:inset 0 0 28px #d4e5f51a,0 12px 28px #0004}.dm-figurine-view{height:210px;width:100%;background:radial-gradient(ellipse at 50% 78%,#536b7d,#1b2b3d 72%)}
+@media(max-width:600px){.dm-profile-art{flex-basis:132px;width:132px;height:154px}.dm-figurine-view{height:128px}.dm-detail-toolbar{align-items:flex-start;flex-wrap:wrap}.dm-detail-actions{gap:4px}.dm-detail-actions .dm-secondary,.dm-detail-actions .dm-danger{padding:7px 8px}}
