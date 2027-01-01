@@ -1,5 +1,6 @@
 import { BattleUnit, unitCost } from "./unit.js";
 import { AutoBattler } from "./auto-battler.js";
+import { mountFigurines } from "./figurines.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const letters = name => String(name || "?").split(/[\s—/-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
@@ -284,7 +285,7 @@ export class SoloMode {
       const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
       const isPlayerCell = y >= 4;
       html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
-        (unit ? '<span class="asb-mini-avatar">' + esc(letters(unit.name)) + '</span><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
+        (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
         '</button>';
     }
     html += '</div>';
@@ -295,7 +296,7 @@ export class SoloMode {
       if (!c) return '<article class="asb-shop-card asb-shop-empty"><div class="asb-empty-slot">RECRUTÉ</div></article>';
       const cost = unitCost(c);
       const owned = this.allUnits.filter(u => u.characterId === c.id).length;
-      const portrait = c.portrait ? '<img src="' + esc(c.portrait) + '" alt="' + esc(this.displayName(c)) + '">' : '<span>' + esc(this.portraitSymbol(c)) + '</span>';
+      const portrait = c.license === "dragon-ball" ? '<canvas class="asb-figurine" data-figurine-id="' + esc(c.id) + '" aria-label="Figurine de ' + esc(this.displayName(c)) + '"></canvas>' : c.portrait ? '<img src="' + esc(c.portrait) + '" alt="' + esc(this.displayName(c)) + '">' : '<span>' + esc(this.portraitSymbol(c)) + '</span>';
       return '<article class="asb-shop-card"><div class="asb-shop-portrait license-' + esc(c.license) + '">' + portrait + '</div><h3>' + esc(this.displayName(c)) + '</h3>' +
         '<small class="asb-owned">' + (owned ? owned + " possédé(s)" : "") + '</small>' +
         '<button class="asb-buy" data-buy="' + i + '" ' + (this.gold < cost || this.freeBench <= 0 && !this.canMerge(c.id) ? "disabled" : "") + '>RECRUTER · ' + cost + ' ◈</button></article>';
@@ -324,6 +325,7 @@ export class SoloMode {
        '<p>Le combat se déroule automatiquement…</p>') +
       '</section></aside></main></div>';
     this.bind();
+    mountFigurines(this.app);
   }
   bind() {
     this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };

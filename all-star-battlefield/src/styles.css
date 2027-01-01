@@ -109,3 +109,9 @@ button:disabled{opacity:.35;cursor:not-allowed}
  .asb-shop-card .asb-owned{display:none}
  .asb-buy{margin-top:auto}
 }
+
+/* Sculpted Dragon Ball collectible miniatures */
+.asb-shop-portrait canvas.asb-figurine{width:100%;height:100%;display:block}
+.asb-unit canvas.asb-avatar{width:34px;height:34px;border:0;border-radius:0;background:transparent}
+.asb-hex canvas.asb-mini-avatar{width:clamp(28px,3vw,42px);height:clamp(28px,3vw,42px);border:0;border-radius:0;background:transparent}
+@media(max-width:600px){.asb-unit canvas.asb-avatar{width:25px;height:25px}.asb-hex canvas.asb-mini-avatar{width:clamp(20px,5vw,28px);height:clamp(20px,5vw,28px)}}
