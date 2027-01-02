@@ -19,8 +19,8 @@ def mat(name, color, rough=.55, metal=0):
 
 skin=mat("Painted resin • warm skin",(.72,.32,.19),.5)
 skin_hi=mat("Skin highlights",(.91,.51,.34),.48)
-hair=mat("Deep obsidian hair",(.012,.014,.022),.27)
-hair_hi=mat("Hair groove highlights",(.095,.085,.075),.32)
+hair=mat("Deep obsidian hair",(.022,.024,.034),.27)
+hair_hi=mat("Hair groove highlights",(.16,.145,.13),.32)
 orange=mat("Saturated orange gi",(.88,.19,.018),.65)
 orange_hi=mat("Raised orange seams",(1,.39,.075),.58)
 blue=mat("Deep royal blue",(.018,.055,.22),.48)
@@ -124,8 +124,8 @@ def cube(name, loc, scale, material, bevel=.05):
 body_parts=[
  ((0,1.12,0),(.43,.25,.25)), ((0,1.31,0),(.49,.28,.27)),
  ((0,1.47,0),(.47,.25,.24)), ((0,1.61,0),(.28,.18,.18)),
- ((0,1.76,0),(.16,.13,.14)), ((0,2.04,.005),(.51,.44,.405)),
- ((0,1.91,.015),(.40,.32,.32)),
+ ((0,1.79,0),(.15,.115,.12)), ((0,2.04,.005),(.57,.45,.42)),
+ ((0,1.91,.015),(.45,.34,.34)),
  ((-.36,1.46,0),(.22,.21,.20)), ((.36,1.46,0),(.22,.21,.20)),
  ((-.49,1.38,.035),(.17,.18,.16)), ((.49,1.38,.035),(.17,.18,.16)),
  ((-.62,1.27,.10),(.15,.16,.14)), ((.62,1.27,.10),(.15,.16,.14)),
@@ -157,6 +157,8 @@ for s in (-1,1):
       (.34,.15,.15,.015),(.43,.18,.17,.01),(.58,.22,.20,0),
       (.73,.23,.21,0),(.88,.20,.18,0),(.96,.16,.15,0)
     ],orange,48,2).location.x=s*.34
+    # slight outward splay gives the planted, energetic stance of the reference
+    bpy.context.object.rotation_euler[2]=-s*.14
     for k in range(3):
         curve("Trouser cloth fold",[(s*.18-s*.09,.77-k*.09,.105),(s*.18,.73-k*.09,.155),(s*.18+s*.09,.69-k*.09,.10)],.012,orange_hi)
     # Boots are shaped as layered footwear rather than featureless cylinders.
@@ -173,11 +175,10 @@ uv("Sash knot",(0,.94,.275),(.13,.10,.055),blue)
 curve("Sash tail",[(.05,.92,.28),(.20,.79,.31),(.25,.62,.27),(.22,.55,.24)],.038,blue_hi)
 curve("Second sash tail",[(-.04,.92,.28),(-.17,.80,.31),(-.20,.65,.27)],.032,blue)
 # Crossed lapels and cloth seamwork define the gi construction.
-curve("Left raised gi lapel",[(-.29,1.51,.13),(-.15,1.34,.255),(.02,1.16,.29),(.24,.99,.24)],.045,orange_hi)
-curve("Right raised gi lapel",[(.29,1.51,.13),(.15,1.34,.255),(-.02,1.16,.29),(-.24,.99,.24)],.045,orange_hi)
+curve("Left raised gi lapel",[(-.31,1.51,.17),(-.23,1.34,.29),(-.10,1.18,.34),(.02,1.00,.32)],.028,orange_hi)
+curve("Right raised gi lapel",[(.31,1.51,.17),(.23,1.34,.29),(.10,1.18,.34),(-.02,1.00,.32)],.028,orange_hi
 for s in (-1,1):
-    for k in range(2):
-        curve("Gi fabric fold",[(s*.12,1.34-k*.10,.245),(s*.22,1.20-k*.10,.275),(s*.32,1.05-k*.10,.21)],.012,orange_hi)
+    curve("Gi fabric fold",[(s*.25,1.30,.29),(s*.34,1.18,.30),(s*.40,1.08,.25)],.008,orange_hi)
 
 # Short orange gi sleeves are fused cloth volumes, shaped around the shoulder and upper arm.
 for s in (-1,1):
@@ -197,18 +198,18 @@ for s in (-1,1):
 for s in (-1,1):
     uv("Ear",(s*.47,2.04,.005),(.075,.105,.07),skin)
     uv("Ear inner",(s*.49,2.04,.055),(.018,.05,.018),skin_hi)
-    uv("Eye",(s*.17,2.075,.375),(.092,.112,.026),white)
-    uv("Iris",(s*.16,2.065,.399),(.039,.068,.012),iris)
-    uv("Pupil",(s*.16,2.065,.410),(.019,.044,.008),ink)
-    uv("Eye glint",(s*.145,2.10,.418),(.010,.014,.005),white,24,16)
-    curve("Strong sculpted eyebrow",[(s*.29,2.19,.36),(s*.17,2.235,.40),(s*.055,2.19,.40)],.027,ink)
+    uv("Eye",(s*.18,2.075,.395),(.095,.105,.022),white)
+    uv("Iris",(s*.17,2.065,.416),(.038,.063,.010),iris)
+    uv("Pupil",(s*.17,2.065,.425),(.018,.041,.007),ink)
+    uv("Eye glint",(s*.155,2.10,.433),(.009,.013,.004),white,24,16)
+    curve("Strong sculpted eyebrow",[(s*.30,2.19,.385),(s*.18,2.225,.425),(s*.055,2.19,.425)],.025,ink)
 uv("Nose bridge",(0,2.015,.397),(.027,.052,.022),skin_hi,32,20)
-uv("Open shouting mouth",(0,1.91,.388),(.095,.075,.025),ink,48,32)
-uv("Tongue",(0,1.885,.410),(.045,.018,.009),red,32,20)
-curve("Lower lip rim",[(-.08,1.875,.395),(0,1.86,.405),(.08,1.875,.395)],.009,skin_hi)
+uv("Open shouting mouth",(0,1.91,.408),(.105,.082,.022),ink,48,32)
+uv("Tongue",(0,1.882,.430),(.052,.020,.008),red,32,20)
+curve("Lower lip rim",[(-.085,1.87,.414),(0,1.85,.426),(.085,1.87,.414)],.008,skin_hi)
 
 # --- Hair cap and locks are swept, tapered mesh forms with carved grooves ---
-uv("Hair cap",(0,2.39,-.025),(.54,.29,.40),hair,80,56)
+uv("Hair cap",(0,2.39,-.025),(.56,.30,.39),hair,80,56)
 locks=[
  ([(-.25,2.40,.02),(-.40,2.60,.01),(-.66,2.75,-.03),(-.91,2.82,-.08)],[.17,.15,.09,.003]),
  ([(-.12,2.43,.04),(-.20,2.70,.02),(-.30,2.98,-.04),(-.36,3.18,-.08)],[.17,.14,.075,.003]),
@@ -229,10 +230,10 @@ for i,(pts,rads) in enumerate(locks):
     curve("Hair carved groove %02d"%i,[pts[0],pts[1],pts[2]],.006,hair_hi)
 # Four smaller locks frame the forehead while keeping both eyes visible.
 for i,pts in enumerate([
- [(-.30,2.42,.24),(-.34,2.27,.34),(-.29,2.13,.37)],
- [(-.12,2.45,.29),(-.16,2.28,.39),(-.10,2.13,.40)],
- [(.10,2.45,.29),(.12,2.28,.39),(.18,2.13,.39)],
- [(.29,2.42,.24),(.34,2.27,.34),(.39,2.15,.35)]
+ [(-.34,2.42,.34),(-.36,2.26,.46),(-.30,2.08,.52)],
+ [(-.16,2.45,.39),(-.17,2.25,.49),(-.10,2.07,.54)],
+ [(.10,2.45,.39),(.13,2.25,.49),(.19,2.08,.53)],
+ [(.33,2.42,.34),(.38,2.26,.45),(.43,2.10,.49)]
 ]):
     tapered_lock("Forehead fringe %02d"%i,pts,[.075,.055,.002],hair)
 
