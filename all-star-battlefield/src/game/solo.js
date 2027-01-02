@@ -113,6 +113,7 @@ export class SoloMode {
     return symbols[character?.license] || "✦";
   }
   select(source, index) {
+    if (this.phase !== "planning") return;
     this.selected = {source, index};
     this.message = source === "bench" ? "Personnage sélectionné : choisis un hexagone de ton camp." : "Combattant sélectionné. Choisis un autre emplacement pour le déplacer.";
     this.render();
@@ -143,7 +144,7 @@ export class SoloMode {
     this.render();
   }
   sellSelected() {
-    if (!this.selected) return;
+    if (this.phase !== "planning" || !this.selected) return;
     const source = this.selected;
     const unit = source.source === "bench" ? this.bench[source.index] : this.board[source.index];
     if (!unit) return;
@@ -393,7 +394,7 @@ export class SoloMode {
     this.app.querySelector("#asb-next")?.addEventListener("click", () => this.nextRound());
     this.app.querySelector("#asb-restart")?.addEventListener("click", () => this.reset());
   }
-  destroy() { if (this.battleTimer) clearInterval(this.battleTimer); }
+  destroy() { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null; unmountFigurines(this.app); }
 }
 
 export function mountSolo(app, db, goHome) {
