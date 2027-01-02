@@ -176,7 +176,7 @@ curve("Sash tail",[(.05,.92,.28),(.20,.79,.31),(.25,.62,.27),(.22,.55,.24)],.038
 curve("Second sash tail",[(-.04,.92,.28),(-.17,.80,.31),(-.20,.65,.27)],.032,blue)
 # Crossed lapels and cloth seamwork define the gi construction.
 curve("Left raised gi lapel",[(-.31,1.51,.17),(-.23,1.34,.29),(-.10,1.18,.34),(.02,1.00,.32)],.028,orange_hi)
-curve("Right raised gi lapel",[(.31,1.51,.17),(.23,1.34,.29),(.10,1.18,.34),(-.02,1.00,.32)],.028,orange_hi
+curve("Right raised gi lapel",[(.31,1.51,.17),(.23,1.34,.29),(.10,1.18,.34),(-.02,1.00,.32)],.028,orange_hi)
 for s in (-1,1):
     curve("Gi fabric fold",[(s*.25,1.30,.29),(s*.34,1.18,.30),(s*.40,1.08,.25)],.008,orange_hi)
 
