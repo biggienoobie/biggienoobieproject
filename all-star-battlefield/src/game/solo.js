@@ -295,7 +295,6 @@ export class SoloMode {
     const byCell = new Map(active.map(unit => [unit.cell.x + "," + unit.cell.y, unit]));
     this.app.querySelectorAll(".asb-hex").forEach(cell => {
       const unit = byCell.get(cell.dataset.x + "," + cell.dataset.y);
-      const canvas = cell.querySelector("canvas[data-unit-uid]");
       let name = cell.querySelector("b"), hp = cell.querySelector("small"), bar = cell.querySelector("i");
       if (unit) {
         cell.classList.add("occupied"); cell.querySelector(".hex-mark")?.remove();
@@ -304,9 +303,8 @@ export class SoloMode {
         if (!bar) { bar = document.createElement("i"); cell.append(bar); }
         name.textContent = unit.name; hp.textContent = Math.max(0, Math.ceil(unit.hp)) + " PV";
         bar.style.width = Math.max(0, unit.hp / unit.maxHp * 100) + "%";
-        if (canvas) canvas.style.display = "";
       } else {
-        cell.classList.remove("occupied"); if (canvas) canvas.style.display = "none";
+        cell.classList.remove("occupied");
         name?.remove(); hp?.remove(); bar?.remove();
         if (!cell.querySelector(".hex-mark")) { const mark = document.createElement("span"); mark.className = "hex-mark"; mark.textContent = "·"; cell.append(mark); }
       }
