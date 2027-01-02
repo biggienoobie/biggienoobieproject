@@ -2,6 +2,8 @@ import { BattleUnit, unitCost } from "./unit.js";
 import { AutoBattler } from "./auto-battler.js";
 import { mountFigurines, unmountFigurines } from "./figurines.js";
 import { calculateSynergies, applySynergyEffects } from "./synergies.js";
+import { ECONOMY, roundIncome, streakIncome, xpNeededForLevel, sellPrice } from "./economy.js";
+import { selectWaveCharacters } from "./waves.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const letters = name => String(name || "?").split(/[\s—/-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
@@ -44,7 +46,7 @@ export class SoloMode {
   get boardUnits() { return this.board.filter(Boolean); }
   get allUnits() { return this.bench.concat(this.boardUnits); }
   get freeBench() { return 9 - this.bench.length; }
-  get xpNeeded() { return this.level >= 9 ? 0 : 6 + (this.level - 3) * 2; }
+  get xpNeeded() { return xpNeededForLevel(this.level); }
   makeOffers() {
     const offers = [];
     if (!this.pool.length) return offers;
@@ -55,8 +57,8 @@ export class SoloMode {
     return offers;
   }
   refreshShop(free = false) {
-    if (!free && this.gold < 2) { this.message = "Il te faut 2 or pour actualiser la boutique."; return; }
-    if (!free) this.gold -= 2;
+    if (!free && this.gold < ECONOMY.rerollCost) { this.message = "Il te faut " + ECONOMY.rerollCost + " or pour actualiser la boutique."; return; }
+    if (!free) this.gold -= ECONOMY.rerollCost;
     this.shop = this.makeOffers();
     this.message = free ? "Nouvelle manche : la boutique a été renouvelée." : "La boutique a été actualisée.";
   }
@@ -74,8 +76,7 @@ export class SoloMode {
     this.render();
   }
   canMerge(characterId) {
-    return this.allUnits.filter(u => u.characterId === characterId && u.stars === 1).length >= 2 ||
-      this.allUnits.filter(u => u.characterId === characterId && u.stars === 2).length >= 2;
+    return this.allUnits.filter(u => u.characterId === characterId && u.stars === 1).length >= 2;
   }
   addUnit(unit) {
     this.bench.push(unit);
@@ -146,7 +147,7 @@ export class SoloMode {
     const source = this.selected;
     const unit = source.source === "bench" ? this.bench[source.index] : this.board[source.index];
     if (!unit) return;
-    const refund = Math.max(1, unit.cost * unit.stars - (unit.stars > 1 ? 1 : 0));
+    const refund = sellPrice(unit);
     if (source.source === "bench") this.bench.splice(source.index, 1);
     else this.board[source.index] = null;
     this.gold += refund;
@@ -154,7 +155,7 @@ export class SoloMode {
     this.message = unit.name + " vendu : +" + refund + " or.";
     this.render();
   }
-  lockShop() { this.shopLocked = !this.shopLocked; this.message = this.shopLocked ? "Boutique verrouillée pour la prochaine manche." : "Boutique déverrouillée."; this.render(); }
+  lockShop() { if (this.phase !== "planning") return; this.shopLocked = !this.shopLocked; this.message = this.shopLocked ? "Boutique verrouillée pour la prochaine manche." : "Boutique déverrouillée."; this.render(); }
   gainXp(amount) {
     this.xp += amount;
     while (this.level < 9 && this.xp >= this.xpNeeded) {
@@ -164,9 +165,9 @@ export class SoloMode {
     }
   }
   buyXp() {
-    if (this.gold < 4 || this.level >= 9) return;
-    this.gold -= 4;
-    this.gainXp(4);
+    if (this.phase !== "planning" || this.gold < ECONOMY.xpPurchaseCost || this.level >= ECONOMY.maxLevel) return;
+    this.gold -= ECONOMY.xpPurchaseCost;
+    this.gainXp(ECONOMY.xpPerPurchase);
     this.render();
   }
   traits() {
@@ -179,16 +180,12 @@ export class SoloMode {
     return universeTraits.concat(calculateSynergies(this.boardUnits,this.db.synergies)).sort((a,b) => b.count-a.count);
   }
   prepareEnemies() {
-    const count = Math.min(7, 1 + Math.floor(this.stage * 0.8));
-    this.enemyPreview = [];
-    const candidates = this.pool.slice();
-    for (let i = 0; i < count && candidates.length; i++) {
-      const char = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
-      const unit = new BattleUnit(char, this.stage);
+    this.enemyPreview = selectWaveCharacters(this.pool,this.stage).map((character,index) => {
+      const unit = new BattleUnit(character,this.stage);
       unit.side = "enemy";
-      unit.cell = {x: i % 7, y: Math.floor(i / 7)};
-      this.enemyPreview.push(unit);
-    }
+      unit.cell = {x:index%7,y:Math.floor(index/7)};
+      return unit;
+    });
   }
   startBattle() {
     if (!this.boardUnits.length || this.phase !== "planning") return;
@@ -221,12 +218,7 @@ export class SoloMode {
       }
     }, 420);
   }
-  streakBonus() {
-    if (this.streak < 2) return 0;
-    if (this.streak <= 4) return 1;
-    if (this.streak === 5) return 2;
-    return 3;
-  }
+  streakBonus() { return streakIncome(this.streak); }
   finishBattle() {
     const won = this.battle.winner === "player";
     if (won) {
@@ -250,9 +242,8 @@ export class SoloMode {
     if (this.phase !== "result") return;
     this.stage++;
     this.round++;
-    const interest = Math.min(5, Math.floor(this.gold / 10));
-    const streakBonus = this.streakBonus();
-    const income = 5 + interest + streakBonus;
+    const incomeBreakdown = roundIncome(this.gold,this.streak);
+    const {interest,streakBonus,total:income} = incomeBreakdown;
     this.gold += income;
     this.gainXp(2);
     if (!this.shopLocked) this.refreshShop(true);

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {BattleUnit,unitCost} from "../src/game/unit.js";
 import {AutoBattler} from "../src/game/auto-battler.js";
 import {calculateSynergies,applySynergyEffects} from "../src/game/synergies.js";
+import {interestIncome,streakIncome,roundIncome,xpNeededForLevel,sellPrice} from "../src/game/economy.js";
+import {selectWaveCharacters,waveSize} from "../src/game/waves.js";
 import {provisionalCombatStats,normalizeCombatStats} from "../src/data/runtime.js";
 const character=(id,combat={})=>({id,name:id,license:"test",combat:{...provisionalCombatStats(id),...combat}});
 const fighter=(id,side,cell,combat={})=>{const u=new BattleUnit(character(id,combat));u.side=side;u.cell=cell;return u;};
@@ -20,3 +22,16 @@ test("ready cross-universe synergies activate from shared tags and apply their e
  assert.equal(a.attack,110);assert.equal(a.maxHp,600);assert.equal(a.armor,5);
 });
 test("synergies still marked as ideas do not activate",()=>{const a=fighter("a","player",{x:0,y:0});a.tags=["summoner"];assert.equal(calculateSynergies([a,a],[{tag:"summoner",threshold:2,status:"idea"}]).length,0);});
+
+test("economy income, interest, streaks and XP thresholds are consistent",()=>{
+ assert.equal(interestIncome(59),5);assert.equal(streakIncome(1),0);assert.equal(streakIncome(3),1);assert.equal(streakIncome(5),2);assert.equal(streakIncome(8),3);
+ assert.deepEqual(roundIncome(25,3),{base:5,interest:2,streakBonus:1,total:8});
+ assert.equal(xpNeededForLevel(3),6);assert.equal(xpNeededForLevel(4),8);assert.equal(xpNeededForLevel(9),0);
+ assert.equal(sellPrice({cost:3,stars:2}),5);
+});
+test("enemy waves rotate factions, respect stage cost caps and avoid duplicate units",()=>{
+ const pool=["a-1","a-2","a-3","b-1","b-2"].map((id,i)=>({id,name:id,license:id[0],combat:{...provisionalCombatStats(id),cost:i===4?3:1}}));
+ const first=selectWaveCharacters(pool,1,()=>0),second=selectWaveCharacters(pool,2,()=>0);
+ assert.ok(first.every(c=>c.license==="a"));assert.ok(second.every(c=>c.license==="b"));
+ assert.equal(new Set(first.map(c=>c.id)).size,first.length);assert.equal(waveSize(1),1);assert.equal(waveSize(4),4);
+});
