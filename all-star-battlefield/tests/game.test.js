@@ -14,7 +14,7 @@ test("combat terminates and selects the surviving team",()=>{const a=fighter("a"
 
 test("ready cross-universe synergies activate from shared tags and apply their effects",()=>{
  const a=fighter("a","player",{x:0,y:0},{attack:100,maxHp:500});const b=fighter("b","player",{x:1,y:0},{attack:100,maxHp:500});
- a.tags=["summoner"];b.tags=["summoner"];
+ a.tags=["summoner"];b.tags=["summoner"];a.attack=100;a.maxHp=500;a.hp=500;a.armor=0;b.attack=100;b.maxHp=500;b.hp=500;b.armor=0;
  const defs=[{id:"summoners",name:"Invocateurs",tag:"summoner",threshold:2,status:"ready",attackPct:10,hpPct:20,armor:5}];
  const active=calculateSynergies([a,b],defs);assert.equal(active.length,1);applySynergyEffects([a,b],active);
  assert.equal(a.attack,110);assert.equal(a.maxHp,600);assert.equal(a.armor,5);
