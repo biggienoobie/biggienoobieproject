@@ -124,12 +124,12 @@ def cube(name, loc, scale, material, bevel=.05):
 body_parts=[
  ((0,1.22,0),(.39,.25,.23)), ((0,1.42,0),(.43,.24,.22)),
  ((0,1.58,0),(.29,.19,.18)), ((0,1.73,0),(.115,.12,.12)),
- ((0,2.02,.005),(.355,.34,.30)), ((0,1.91,.015),(.30,.27,.27)),
- ((-.34,1.43,0),(.19,.19,.19)), ((.34,1.43,0),(.19,.19,.19)),
- ((-.47,1.27,.035),(.145,.17,.15)), ((.47,1.27,.035),(.145,.17,.15)),
- ((-.53,1.08,.10),(.12,.19,.12)), ((.53,1.08,.10),(.12,.19,.12)),
- ((-.53,.91,.13),(.115,.12,.11)), ((.53,.91,.13),(.115,.12,.11)),
- ((-.53,.79,.16),(.13,.13,.12)), ((.53,.79,.16),(.13,.13,.12)),
+ ((0,2.04,.005),(.49,.43,.39)), ((0,1.91,.015),(.37,.32,.31)),
+ ((-.34,1.43,0),(.20,.20,.19)), ((.34,1.43,0),(.20,.20,.19)),
+ ((-.49,1.39,.035),(.16,.17,.15)), ((.49,1.39,.035),(.16,.17,.15)),
+ ((-.62,1.27,.10),(.145,.16,.13)), ((.62,1.27,.10),(.145,.16,.13)),
+ ((-.75,1.20,.14),(.13,.14,.12)), ((.75,1.20,.14),(.13,.14,.12)),
+ ((-.82,1.17,.16),(.15,.15,.13)), ((.82,1.17,.16),(.15,.15,.13)),
  ((-.17,.79,0),(.16,.18,.16)), ((.17,.79,0),(.16,.18,.16)),
  ((-.18,.58,.005),(.135,.20,.14)), ((.18,.58,.005),(.135,.20,.14)),
  ((-.18,.40,.035),(.115,.14,.13)), ((.18,.40,.035),(.115,.14,.13))
@@ -139,30 +139,31 @@ body=metaball_sculpt("Goku • continuous anatomical base",body_parts,skin,.035)
 # --- Display plinth ---
 bpy.ops.mesh.primitive_cylinder_add(vertices=128,radius=.76,depth=.15,location=(0,.105,0))
 plinth=smooth(bpy.context.object,stone); plinth.name="Collector basalt plinth"
+plinth.rotation_euler[0]=pi/2
 bev=plinth.modifiers.new("Machined bevel","BEVEL"); bev.width=.045; bev.segments=4
 plinth.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
 bpy.ops.mesh.primitive_torus_add(major_radius=.70,minor_radius=.018,major_segments=128,minor_segments=16,location=(0,.19,0))
-smooth(bpy.context.object,gold)
+ring=bpy.context.object; ring.rotation_euler[0]=pi/2; smooth(ring,gold)
 
 # --- Tailored orange gi: sculpted torso shell and shaped trouser legs ---
 mesh_loft("Gi • tailored sculpted torso",[
- (.91,.35,.245,0),(1.00,.40,.265,0),(1.17,.435,.275,0),
- (1.34,.455,.255,0),(1.48,.39,.22,0),(1.56,.30,.18,0)
+ (.91,.38,.26,0),(1.00,.43,.29,0),(1.17,.47,.30,0),
+ (1.34,.49,.28,0),(1.48,.43,.24,0),(1.56,.34,.20,0)
 ],orange,64,2)
 for s in (-1,1):
     # Pants are tapered cloth volumes with knee shaping and sculpted folds.
     mesh_loft(("Left" if s<0 else "Right")+" gi trouser",[
-      (.34,.105,.12,.015),(.43,.125,.14,.01),(.58,.145,.155,0),
-      (.73,.16,.16,0),(.88,.145,.145,0),(.96,.12,.12,0)
-    ],orange,40,2).location.x=s*.18
+      (.34,.12,.13,.015),(.43,.15,.15,.01),(.58,.18,.17,0),
+      (.73,.19,.18,0),(.88,.17,.16,0),(.96,.14,.13,0)
+    ],orange,40,2).location.x=s*.27
     for k in range(3):
         curve("Trouser cloth fold",[(s*.18-s*.09,.77-k*.09,.105),(s*.18,.73-k*.09,.155),(s*.18+s*.09,.69-k*.09,.10)],.012,orange_hi)
     # Boots are shaped as layered footwear rather than featureless cylinders.
-    cube("Boot sole",(s*.19,.235,.12),(.31,.13,.43),ink,.055)
-    cube("Blue boot",(s*.19,.31,.12),(.30,.20,.42),blue,.07)
-    uv("Boot toe sculpt",(s*.19,.30,.31),(.15,.105,.12),blue)
-    cube("Gold boot cuff",(s*.19,.455,.10),(.29,.065,.28),gold,.03)
-    curve("Boot red piping",[(s*.19-.09,.37,.31),(s*.19,.39,.35),(s*.19+.09,.37,.31)],.012,red)
+    cube("Boot sole",(s*.28,.235,.12),(.34,.13,.43),ink,.055)
+    cube("Blue boot",(s*.28,.31,.12),(.33,.20,.42),blue,.07)
+    uv("Boot toe sculpt",(s*.28,.30,.31),(.17,.105,.12),blue)
+    cube("Gold boot cuff",(s*.27,.455,.10),(.31,.065,.28),gold,.03)
+    curve("Boot red piping",[(s*.27-.09,.37,.31),(s*.27,.39,.35),(s*.27+.09,.37,.31)],.012,red)
 
 # Blue undershirt visible at collar, waist and sleeves.
 mesh_loft("Blue undershirt collar",[(1.45,.31,.19,0),(1.53,.30,.18,0),(1.58,.24,.15,0)],blue,48,1)
@@ -185,25 +186,25 @@ for s in (-1,1):
 
 # Blue wrist wraps, anatomically integrated hands and individually separated fingers.
 for s in (-1,1):
-    uv("Blue wrist wrap",(s*.53,.91,.14),(.135,.075,.13),blue)
-    uv("Sculpted fist",(s*.53,.78,.16),(.12,.13,.115),skin)
+    uv("Blue wrist wrap",(s*.75,1.20,.14),(.13,.075,.13),blue)
+    uv("Sculpted fist",(s*.82,1.16,.16),(.15,.15,.13),skin)
     for j in range(3):
-        curve("Finger crease",[(s*.53-.065,.79-j*.032,.265),(s*.53,.765-j*.032,.278),(s*.53+.065,.79-j*.032,.265)],.006,skin_hi)
+        curve("Finger crease",[(s*.82-.075,1.17-j*.032,.275),(s*.82,1.145-j*.032,.29),(s*.82+.075,1.17-j*.032,.275)],.006,skin_hi)
 
 # Face: subtle ears, shaped brows, eyes, nose and mouth.
 for s in (-1,1):
-    uv("Ear",(s*.34,2.02,0),(.075,.115,.085),skin)
-    uv("Ear inner",(s*.375,2.02,.055),(.018,.055,.027),skin_hi)
-    uv("Eye",(s*.125,2.045,.285),(.082,.105,.035),white)
-    uv("Iris",(s*.12,2.035,.316),(.038,.063,.014),iris)
-    uv("Pupil",(s*.12,2.035,.327),(.018,.040,.009),ink)
-    uv("Eye glint",(s*.108,2.066,.337),(.010,.014,.006),white,24,16)
-    curve("Strong sculpted eyebrow",[(s*.22,2.18,.265),(s*.13,2.205,.30),(s*.045,2.17,.30)],.022,ink)
-uv("Nose bridge",(0,2.005,.296),(.026,.055,.025),skin_hi,32,20)
-curve("Confident mouth",[(-.065,1.91,.285),(0,1.89,.307),(.065,1.91,.285)],.008,ink)
+    uv("Ear",(s*.46,2.04,0),(.085,.12,.09),skin)
+    uv("Ear inner",(s*.50,2.04,.055),(.02,.06,.03),skin_hi)
+    uv("Eye",(s*.17,2.075,.375),(.105,.13,.04),white)
+    uv("Iris",(s*.165,2.065,.412),(.045,.075,.016),iris)
+    uv("Pupil",(s*.165,2.065,.426),(.021,.048,.01),ink)
+    uv("Eye glint",(s*.15,2.10,.438),(.012,.017,.007),white,24,16)
+    curve("Strong sculpted eyebrow",[(s*.29,2.22,.35),(s*.16,2.25,.40),(s*.055,2.20,.40)],.028,ink)
+uv("Nose bridge",(0,2.015,.405),(.032,.065,.03),skin_hi,32,20)
+curve("Confident mouth",[(-.09,1.92,.37),(0,1.89,.40),(.09,1.92,.37)],.012,ink)
 
 # --- Hair cap and locks are swept, tapered mesh forms with carved grooves ---
-uv("Hair cap",(0,2.285,-.025),(.375,.20,.32),hair,80,56)
+uv("Hair cap",(0,2.39,-.025),(.51,.28,.41),hair,80,56)
 locks=[
  ([(-.25,2.38,.04),(-.40,2.57,.01),(-.57,2.82,-.04),(-.67,2.94,-.07)],[.15,.135,.075,.003]),
  ([(-.12,2.43,.05),(-.20,2.67,.02),(-.25,2.94,-.05),(-.28,3.10,-.08)],[.15,.13,.07,.003]),
