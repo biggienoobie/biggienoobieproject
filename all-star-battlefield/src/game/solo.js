@@ -1,6 +1,5 @@
 import { BattleUnit, unitCost } from "./unit.js";
 import { AutoBattler } from "./auto-battler.js";
-import { mountFigurines, unmountFigurines } from "./figurines.js";
 import { calculateSynergies, applySynergyEffects } from "./synergies.js";
 import { ECONOMY, roundIncome, streakIncome, xpNeededForLevel, sellPrice } from "./economy.js";
 import { selectWaveCharacters } from "./waves.js";
@@ -282,7 +281,7 @@ export class SoloMode {
         const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
         const isPlayerCell = y >= 4;
         html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '" data-x="' + x + '" data-y="' + y + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
-          (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '" data-unit-uid="' + esc(unit.uid) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
+          (unit ? '<span class="asb-mini-avatar asb-portrait-placeholder">' + esc(letters(unit.name)) + '</span><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
           '</button>';
       }
       html += '</div>';
@@ -294,13 +293,6 @@ export class SoloMode {
     if (!this.battle) return;
     const active = this.battle.enemy.concat(this.battle.player).filter(unit => unit.hp > 0);
     const byCell = new Map(active.map(unit => [unit.cell.x + "," + unit.cell.y, unit]));
-    const canvases = new Map(Array.from(this.app.querySelectorAll("canvas[data-unit-uid]")).map(canvas => [canvas.dataset.unitUid, canvas]));
-    for (const unit of active) {
-      const cell = this.app.querySelector('.asb-hex[data-x="' + unit.cell.x + '"][data-y="' + unit.cell.y + '"]');
-      const canvas = canvases.get(unit.uid);
-      if (cell && canvas && canvas.parentElement !== cell) cell.prepend(canvas);
-      if (canvas) canvas.style.display = "";
-    }
     this.app.querySelectorAll(".asb-hex").forEach(cell => {
       const unit = byCell.get(cell.dataset.x + "," + cell.dataset.y);
       const canvas = cell.querySelector("canvas[data-unit-uid]");
@@ -325,14 +317,14 @@ export class SoloMode {
       if (!c) return '<article class="asb-shop-card asb-shop-empty"><div class="asb-empty-slot">RECRUTÉ</div></article>';
       const cost = unitCost(c);
       const owned = this.allUnits.filter(u => u.characterId === c.id).length;
-      const portrait = '<canvas class="asb-figurine" data-figurine-id="' + esc(c.id) + '" data-character-name="' + esc(this.displayName(c)) + '" aria-label="Figurine de ' + esc(this.displayName(c)) + '"></canvas>';
+      const portrait = '<div class="asb-portrait-placeholder" aria-label="Portrait de ' + esc(this.displayName(c)) + '">' + esc(letters(this.displayName(c))) + '</div>';
       return '<article class="asb-shop-card"><div class="asb-shop-portrait license-' + esc(c.license) + '">' + portrait + '</div><h3>' + esc(this.displayName(c)) + '</h3>' +
         '<small class="asb-owned">' + (owned ? owned + " possédé(s)" : "") + '</small>' +
         '<button class="asb-buy" data-buy="' + i + '" ' + (this.gold < cost || this.freeBench <= 0 && !this.canMerge(c.id) ? "disabled" : "") + '>RECRUTER · ' + cost + ' ◈</button></article>';
     }).join("") + '</div>';
   }
   render() {
-    unmountFigurines(this.app);
+    
     const planning = this.phase === "planning";
     const playerTeam = this.boardUnits;
     const traits = this.traits();
@@ -355,10 +347,10 @@ export class SoloMode {
        '<p>Le combat se déroule automatiquement…</p>') +
       '</section></aside></main></div>';
     this.bind();
-    mountFigurines(this.app, this.db.characters);
+    
   }
   bind() {
-    this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null; unmountFigurines(this.app); this.goHome(); };
+    this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null;  this.goHome(); };
     this.app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(Number(b.dataset.buy)));
     this.app.querySelectorAll("[data-unit-source]").forEach(b => {
       b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex));
@@ -394,7 +386,7 @@ export class SoloMode {
     this.app.querySelector("#asb-next")?.addEventListener("click", () => this.nextRound());
     this.app.querySelector("#asb-restart")?.addEventListener("click", () => this.reset());
   }
-  destroy() { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null; unmountFigurines(this.app); }
+  destroy() { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null;  }
 }
 
 export function mountSolo(app, db, goHome) {
