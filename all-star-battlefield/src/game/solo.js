@@ -280,7 +280,7 @@ export class SoloMode {
         const unit = this.phase === "battle" ? getAt(enemy.concat(player), x, y) : y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
         const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
         const isPlayerCell = y >= 4;
-        html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' data-x="' + x + '" data-y="' + y + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
+        html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '" data-x="' + x + '" data-y="' + y + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
           (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '" data-unit-uid="' + esc(unit.uid) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
           '</button>';
       }
