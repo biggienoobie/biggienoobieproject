@@ -50,7 +50,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .asb-hud div{display:grid;gap:3px;text-align:center}.asb-hud small{color:#91a5b8;font-size:8px;letter-spacing:1.5px}.asb-hud b{font:800 21px "Barlow Condensed"}.asb-hud .health{color:#f18a8a}.asb-hud .gold-text{color:#f1c875}
 .asb-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr);gap:14px;max-width:1500px;margin:0 auto;padding:16px}
 .asb-main{min-width:0}.asb-board-heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 10px}.asb-board-heading small,.asb-panel-heading small,.asb-selected-panel>small{color:#8ed8d2;font-size:8px;font-weight:800;letter-spacing:2px}.asb-board-heading h1{margin:3px 0 0;font:800 25px "Barlow Condensed";letter-spacing:1px}.asb-board-heading>span{color:#aab8c7;font-size:10px}
-.asb-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:12px;border:1px solid #586b7d88;border-radius:10px;background:linear-gradient(155deg,#334b5b,#233849 50%,#182b3c);box-shadow:inset 0 0 35px #0a162355,0 12px 30px #0004}
+.asb-board{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid #586b7d88;border-radius:10px;background:linear-gradient(155deg,#334b5b,#233849 50%,#182b3c);box-shadow:inset 0 0 35px #0a162355,0 12px 30px #0004}.asb-board-row{display:flex;gap:5px;min-width:0}.asb-board-row.offset{padding-left:7.14%;box-sizing:border-box}.asb-board-row .asb-hex{flex:1;min-width:0;min-height:54px}
 .asb-hex{position:relative;min-width:0;aspect-ratio:1.08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid #8da6b455;border-radius:7px;clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);background:#93adac18;color:#eaf1f3;padding:3px 2px}
 .asb-hex:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#ffffff12,transparent 55%);pointer-events:none}
 .asb-hex.enemy-hex{background:#a64b4b22;border-color:#d9898955}.asb-hex.player-hex{background:#4b9d9826;border-color:#8ad6cb66}
@@ -86,7 +86,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 
 
 /* Larger 8-row battlefield and character portraits in the shop */
-.asb-board{grid-template-rows:repeat(8,minmax(54px,1fr));}
+
 .asb-shop-card{justify-content:flex-start;min-height:180px;padding:10px 7px}
 .asb-shop-portrait{display:grid;place-items:center;width:78px;height:78px;margin:4px auto 8px;overflow:hidden;border:2px solid #d8bd79;border-radius:18px;background:radial-gradient(circle at 35% 20%,#8298a7,#273b4d 58%,#111c29);box-shadow:0 5px 14px #0005,inset 0 0 18px #fff2}
 .asb-shop-portrait span{font-size:38px;line-height:1;text-shadow:0 3px 7px #0008}
@@ -101,7 +101,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .asb-empty-slot{color:#7d91a0;font-size:9px;letter-spacing:1px}
 .asb-hex{min-height:0}
 @media(max-width:600px){
- .asb-board{grid-template-rows:repeat(8,minmax(35px,1fr));gap:2px;padding:4px}
+ .asb-board{gap:2px;padding:4px}.asb-board-row{gap:2px}.asb-board-row .asb-hex{min-height:35px}
  .asb-shop-card{min-height:126px;padding:5px 2px}
  .asb-shop-portrait{width:42px;height:42px;border-radius:11px;margin:3px auto 5px}
  .asb-shop-portrait span{font-size:22px}

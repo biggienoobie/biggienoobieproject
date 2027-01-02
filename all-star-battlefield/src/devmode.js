@@ -78,7 +78,7 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
       if (!item) { root.innerHTML = '<div class="dm-detail-empty"><div class="dm-empty-icon">◷</div><h2>Fiches en attente</h2><p>Sélectionne une entrée pour consulter son contenu, ou retire-la de la file.</p></div>'; return; }
       const details = Object.entries(item).filter(([key,value]) => !key.startsWith("_") && value !== "" && value !== null).flatMap(([key,value]) => value && typeof value === "object" ? (Array.isArray(value) ? [[key,value.join(", ")]] : Object.entries(value).map(([sub,val]) => [key + " · " + sub,val])) : [[key,value]]);
       root.innerHTML = '<div class="dm-detail-toolbar"><button class="dm-mobile-back" id="dm-list-back">← Liste</button><span class="dm-eyebrow">MODIFICATION EN ATTENTE</span><button id="dm-pending-remove" class="dm-danger">Retirer</button></div><div class="dm-form-title"><h2>' + esc(item.name || item.id) + '</h2><p>' + esc(item._type) + ' · ' + esc(item._action) + '</p></div><div class="dm-meta-grid">' + details.map(([key,value]) => '<div class="dm-meta"><small>' + esc(key) + '</small><b>' + esc(String(value)) + '</b></div>').join("") + '</div><div class="dm-detail-bottom"><span>Cette entrée sera transmise dans le brouillon GitHub.</span></div>';
-      root.querySelector("#dm-pending-remove").onclick = () => { db.pending = db.pending.filter(entry => pendingKey(entry) !== selectedId); selectedId = null; persist(); notice = "Entrée retirée de la file."; render(); };
+      root.querySelector("#dm-pending-remove").onclick = () => { db.pending = db.pending.filter(entry => pendingKey(entry) !== selectedId); selectedId = null; notice = "Entrée retirée de la file."; persist(); render(); };
       root.querySelector("#dm-list-back").onclick = () => { view = "list"; app.querySelector(".dm-workspace").classList.remove("show-detail"); };
       return;
     }
@@ -145,10 +145,12 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
       item.status = value("status"); item.description = value("description");
     }
     const target = db[tab];
-    if (isNew) target.push(item);
-    else target[target.findIndex(entry=>entry.id===old.id)] = item;
+    const existingIndex = isNew ? -1 : target.findIndex(entry => entry.id === old.id);
+    if (!isNew && existingIndex < 0) { error.textContent = "Cette fiche n’existe plus dans la base."; return; }
+    const wasPendingCreate = !isNew && db.pending.some(entry => entry._type === tab && entry.id === item.id && entry._action === "create");
+    if (isNew) target.push(item); else target[existingIndex] = item;
     db.pending = db.pending.filter(entry => !(entry._type === tab && entry.id === item.id));
-    db.pending.push({ ...clone(item), _type:tab, _action:isNew ? "create" : "update", _pending:true });
+    db.pending.push({ ...clone(item), _type:tab, _action:(isNew || wasPendingCreate) ? "create" : "update", _pending:true });
     selectedId = item.id; editing = false; view = "detail"; notice = "Fiche enregistrée localement et ajoutée à la file d’intégration.";
     persist(); shell();
     app.querySelector(".dm-workspace").classList.add("show-detail");

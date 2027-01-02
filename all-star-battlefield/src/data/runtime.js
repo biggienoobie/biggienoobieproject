@@ -8,7 +8,7 @@ export function provisionalCombatStats(id) {
 export function normalizeCombatStats(stats,id) {
  const fallback=provisionalCombatStats(id),value={...fallback,...(stats||{})};
  value.cost=Math.min(5,Math.max(1,Math.round(Number(value.cost)||fallback.cost)));
- value.maxHp=Math.min(10000,Math.max(1,Math.round(Number(value.maxHp)||fallback.maxHp)));
+ const hp=Number(value.maxHp);value.maxHp=Number.isFinite(hp)&&hp>0?Math.min(10000,Math.round(hp)):fallback.maxHp;
  value.attack=Math.min(2000,Math.max(1,Math.round(Number(value.attack)||fallback.attack)));
  value.attackSpeed=Math.min(3,Math.max(.1,Number(value.attackSpeed)||fallback.attackSpeed));
  value.armor=Math.min(1000,Math.max(0,Math.round(Number(value.armor)||0)));

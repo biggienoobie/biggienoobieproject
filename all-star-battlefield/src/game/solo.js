@@ -280,13 +280,17 @@ export class SoloMode {
       return units.find(u => u.cell && u.cell.x === x && u.cell.y === y);
     };
     let html = '<div class="asb-board">';
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 7; x++) {
-      const unit = y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
-      const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
-      const isPlayerCell = y >= 4;
-      html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
-        (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
-        '</button>';
+    for (let y = 0; y < 8; y++) {
+      html += '<div class="asb-board-row ' + (y % 2 ? "offset" : "") + '">';
+      for (let x = 0; x < 7; x++) {
+        const unit = this.phase === "battle" ? getAt(enemy.concat(player), x, y) : y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
+        const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
+        const isPlayerCell = y >= 4;
+        html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
+          (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
+          '</button>';
+      }
+      html += '</div>';
     }
     html += '</div>';
     return html;
