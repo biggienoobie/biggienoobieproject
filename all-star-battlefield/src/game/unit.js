@@ -1,22 +1,22 @@
-const hash = value => Array.from(String(value)).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 17);
-
+import { normalizeCombatStats } from "../data/runtime.js";
 export class BattleUnit {
   constructor(character, stage = 1, stars = 1) {
-    const seed = hash(character.id);
+    const stats = normalizeCombatStats(character.combat, character.id);
     this.uid = "u-" + Math.random().toString(36).slice(2, 10);
     this.characterId = character.id;
     this.name = character.name;
     this.license = character.license;
     this.group = character.group || "Combattant";
     this.tags = Array.isArray(character.tags) ? character.tags : [];
-    this.cost = 1 + (seed % 100 < 58 ? 0 : seed % 100 < 87 ? 1 : 2);
+    this.cost = stats.cost;
     this.stars = stars;
-    this.range = seed % 4 === 0 ? 3 : seed % 3 === 0 ? 2 : 1;
-    this.maxHp = Math.round((500 + seed % 180 + stage * 14) * Math.pow(1.8, stars - 1));
+    this.range = stats.range;
+    this.role = stats.role;
+    this.maxHp = Math.round((stats.maxHp + stage * 14) * Math.pow(1.8, stars - 1));
     this.hp = this.maxHp;
-    this.attack = Math.round((35 + (seed >>> 4) % 28 + stage * 2) * Math.pow(1.65, stars - 1));
-    this.attackSpeed = 0.75 + ((seed >>> 9) % 60) / 100;
-    this.armor = 18 + ((seed >>> 13) % 24) + (this.range === 1 ? 8 : 0);
+    this.attack = Math.round((stats.attack + stage * 2) * Math.pow(1.65, stars - 1));
+    this.attackSpeed = stats.attackSpeed;
+    this.armor = stats.armor;
     this.cell = null;
     this.side = "player";
   }
@@ -33,6 +33,5 @@ export class BattleUnit {
 }
 
 export function unitCost(character) {
-  const seed = hash(character.id) % 100;
-  return seed < 58 ? 1 : seed < 87 ? 2 : 3;
+  return normalizeCombatStats(character.combat, character.id).cost;
 }

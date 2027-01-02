@@ -4,6 +4,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&am
 const TITLES = { characters:"Personnages", licenses:"Licences", synergies:"Synergies", pending:"À traiter" };
 const ICONS = { characters:"♟", licenses:"◎", synergies:"✦", pending:"◷" };
 import { mountFigurines, unmountFigurines } from "./game/figurines.js";
+import { persistDatabase } from "./data/runtime.js";
 
 export function mountDevMode(app, db, onBack, initialTab = "characters") {
   let tab = initialTab;
@@ -14,7 +15,7 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
   let view = "list";
   let editing = false;
   let notice = "Toutes les modifications sont sauvegardées dans ce navigateur.";
-  const persist = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  const persist = () => { const ok = persistDatabase(db); if (!ok) notice = "Échec de sauvegarde : stockage local indisponible ou saturé. Copie tes changements avant de quitter."; return ok; };
   const licenseName = id => db.licenses.find(item => item.id === id)?.name || "Licence inconnue";
   const collection = () => tab === "pending" ? db.pending : db[tab];
   const count = key => key === "pending" ? db.pending.length : (db[key] || []).length;
@@ -24,7 +25,8 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     while (db[tab].some(item => item.id === id)) id = slug + "-" + n++;
     return id;
   };
-  const current = () => collection().find(item => item.id === selectedId) || null;
+  const pendingKey = item => item._type + ":" + item.id;
+  const current = () => tab === "pending" ? db.pending.find(item => pendingKey(item) === selectedId) || null : collection().find(item => item.id === selectedId) || null;
   const filtered = () => collection().filter(item => {
     if (tab === "characters" && licenseFilter !== "all" && item.license !== licenseFilter) return false;
     if (tab !== "pending" && statusFilter !== "all" && item.status !== statusFilter) return false;
@@ -51,8 +53,9 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     const rows = filtered();
     root.innerHTML = rows.map(item => {
       const subtitle = tab === "characters" ? licenseName(item.license) + (item.group ? " · " + item.group : "") : tab === "licenses" ? (item.rotation || "Rotation non définie") : tab === "synergies" ? (item.description || "Description à compléter") : (item._type || "Fiche") + " · " + (item._action || "Modification");
-      const active = selectedId === item.id;
-      return '<button class="dm-record ' + (active ? "selected" : "") + '" data-id="' + esc(item.id) + '"><span class="dm-record-symbol">' + (tab === "characters" ? esc((item.name || "?").slice(0,1).toUpperCase()) : ICONS[tab]) + '</span><span class="dm-record-copy"><b>' + esc(item.name || item.id) + '</b><small>' + esc(subtitle) + '</small></span><span class="dm-record-state">' + esc(item.status || (item._pending ? "À traiter" : "")) + '</span></button>';
+      const key = tab === "pending" ? pendingKey(item) : item.id;
+      const active = selectedId === key;
+      return '<button class="dm-record ' + (active ? "selected" : "") + '" data-id="' + esc(key) + '"><span class="dm-record-symbol">' + (tab === "characters" ? esc((item.name || "?").slice(0,1).toUpperCase()) : ICONS[tab]) + '</span><span class="dm-record-copy"><b>' + esc(item.name || item.id) + '</b><small>' + esc(subtitle) + '</small></span><span class="dm-record-state">' + esc(item.status || (item._pending ? "À traiter" : "")) + '</span></button>';
     }).join("") || '<div class="dm-no-results"><b>Aucune fiche trouvée</b><span>Essaie une autre recherche ou modifie les filtres.</span></div>';
     root.querySelectorAll("[data-id]").forEach(button => button.onclick = () => { selectedId = button.dataset.id; editing = false; view = "detail"; renderRecords(); renderDetail(); app.querySelector(".dm-workspace").classList.add("show-detail"); });
   }
@@ -61,7 +64,10 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     const hint = options.hint ? '<small class="dm-field-hint">' + options.hint + '</small>' : "";
     if (options.select) return '<label class="dm-field"><span>' + label + '</span><select name="' + name + '"' + required + '>' + options.select.map(option => '<option value="' + esc(option.value) + '" ' + (String(value) === String(option.value) ? "selected" : "") + '>' + esc(option.label) + '</option>').join("") + '</select>' + hint + '</label>';
     if (options.textarea) return '<label class="dm-field dm-field-wide"><span>' + label + '</span><textarea name="' + name + '" rows="' + (options.rows || 4) + '"' + required + '>' + esc(value) + '</textarea>' + hint + '</label>';
-    return '<label class="dm-field"><span>' + label + '</span><input name="' + name + '" type="' + (options.type || "text") + '" value="' + esc(value) + '" ' + (options.readonly ? "readonly" : "") + required + ' placeholder="' + esc(options.placeholder || "") + '">' + hint + '</label>';
+    const min = options.min != null ? ' min="' + options.min + '"' : "";
+    const max = options.max != null ? ' max="' + options.max + '"' : "";
+    const step = options.step != null ? ' step="' + options.step + '"' : "";
+    return '<label class="dm-field"><span>' + label + '</span><input name="' + name + '" type="' + (options.type || "text") + '" value="' + esc(value) + '"' + min + max + step + ' ' + (options.readonly ? "readonly" : "") + required + ' placeholder="' + esc(options.placeholder || "") + '">' + hint + '</label>';
   }
   function renderDetail() {
     const root = app.querySelector("#dm-detail");
@@ -69,7 +75,11 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     unmountFigurines(root);
     const item = current();
     if (tab === "pending") {
-      root.innerHTML = '<div class="dm-detail-empty"><div class="dm-empty-icon">◷</div><h2>Fiches en attente</h2><p>Les entrées modifiées ou créées depuis ce navigateur apparaissent ici. Elles ne sont pas encore intégrées aux données officielles du jeu.</p><div class="dm-info-card"><b>Prochaine étape</b><span>Prépare un brouillon GitHub pour transmettre les changements à intégrer dans le projet.</span></div></div>';
+      if (!item) { root.innerHTML = '<div class="dm-detail-empty"><div class="dm-empty-icon">◷</div><h2>Fiches en attente</h2><p>Sélectionne une entrée pour consulter son contenu, ou retire-la de la file.</p></div>'; return; }
+      const details = Object.entries(item).filter(([key,value]) => !key.startsWith("_") && value !== "" && value !== null).flatMap(([key,value]) => value && typeof value === "object" ? (Array.isArray(value) ? [[key,value.join(", ")]] : Object.entries(value).map(([sub,val]) => [key + " · " + sub,val])) : [[key,value]]);
+      root.innerHTML = '<div class="dm-detail-toolbar"><button class="dm-mobile-back" id="dm-list-back">← Liste</button><span class="dm-eyebrow">MODIFICATION EN ATTENTE</span><button id="dm-pending-remove" class="dm-danger">Retirer</button></div><div class="dm-form-title"><h2>' + esc(item.name || item.id) + '</h2><p>' + esc(item._type) + ' · ' + esc(item._action) + '</p></div><div class="dm-meta-grid">' + details.map(([key,value]) => '<div class="dm-meta"><small>' + esc(key) + '</small><b>' + esc(String(value)) + '</b></div>').join("") + '</div><div class="dm-detail-bottom"><span>Cette entrée sera transmise dans le brouillon GitHub.</span></div>';
+      root.querySelector("#dm-pending-remove").onclick = () => { db.pending = db.pending.filter(entry => pendingKey(entry) !== selectedId); selectedId = null; persist(); notice = "Entrée retirée de la file."; render(); };
+      root.querySelector("#dm-list-back").onclick = () => { view = "list"; app.querySelector(".dm-workspace").classList.remove("show-detail"); };
       return;
     }
     if (editing) { renderForm(root, item); return; }
@@ -98,7 +108,16 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     const isNew = !old;
     const item = old || (tab === "characters" ? { name:"",license:db.licenses[0]?.id || "",group:"",version:"",tags:[],notes:"",status:"candidate" } : tab === "licenses" ? { name:"",rotation:"fixed",description:"" } : { name:"",status:"idea",description:"" });
     let form = '<div class="dm-detail-toolbar"><button class="dm-mobile-back" id="dm-cancel">← Annuler</button><span class="dm-eyebrow">' + (isNew ? "NOUVELLE FICHE" : "MODIFICATION") + '</span><span class="dm-edit-indicator">MODE ÉDITION</span></div><div class="dm-form-title"><h2>' + (isNew ? "Créer une entrée" : "Modifier la fiche") + '</h2><p>Les champs sont organisés pour cette catégorie de données.</p></div><form id="dm-form" class="dm-form-grid">';
-    if (tab === "characters") form += field("Nom du personnage","name",item.name,{required:true,placeholder:"Ex. Goku"}) + field("Licence / univers","license",item.license,{select:db.licenses.map(license=>({value:license.id,label:license.name}))}) + field("Groupe / faction","group",item.group,{placeholder:"Ex. Saiyans"}) + field("Version / jeu / arc","version",item.version,{placeholder:"Ex. Namek, Cell, Super…"}) + field("Statut de la fiche","status",item.status || "candidate",{select:[{value:"candidate",label:"Candidat"},{value:"idea",label:"Idée"},{value:"ready",label:"Prêt à intégrer"},{value:"archived",label:"Archivé"}]}) + field("Tags","tags",(item.tags || []).join(", "),{hint:"Sépare les tags par des virgules."}) + field("Notes","notes",item.notes,{textarea:true,rows:5});
+    if (tab === "characters") form += field("Nom du personnage","name",item.name,{required:true,placeholder:"Ex. Goku"}) + field("Licence / univers","license",item.license,{select:db.licenses.map(license=>({value:license.id,label:license.name}))}) + field("Groupe / faction","group",item.group,{placeholder:"Ex. Saiyans"}) + field("Version / jeu / arc","version",item.version,{placeholder:"Ex. Namek, Cell, Super…"}) + field("Statut de la fiche","status",item.status || "candidate",{select:[{value:"candidate",label:"Candidat"},{value:"idea",label:"Idée"},{value:"ready",label:"Prêt à intégrer"},{value:"archived",label:"Archivé"}]}) + field("Tags","tags",(item.tags || []).join(", "),{hint:"Sépare les tags par des virgules."}) + field("Notes","notes",item.notes,{textarea:true,rows:5})
+      + '<div class="dm-section-title dm-field-wide">STATISTIQUES DE COMBAT (PROVISOIRES)</div>'
+      + field("Coût","combatCost",item.combat?.cost ?? 1,{type:"number",min:1,max:5})
+      + field("Points de vie","combatHp",item.combat?.maxHp ?? 500,{type:"number",min:1,max:10000})
+      + field("Attaque","combatAttack",item.combat?.attack ?? 40,{type:"number",min:1,max:2000})
+      + field("Vitesse d’attaque","combatSpeed",item.combat?.attackSpeed ?? 1,{type:"number",min:0.1,max:3,step:0.05})
+      + field("Armure","combatArmor",item.combat?.armor ?? 20,{type:"number",min:0,max:1000})
+      + field("Portée","combatRange",item.combat?.range ?? 1,{type:"number",min:1,max:6})
+      + field("Rôle","combatRole",item.combat?.role ?? "frontline",{select:[{value:"frontline",label:"Avant-garde"},{value:"distance",label:"Distance"},{value:"support",label:"Soutien"},{value:"control",label:"Contrôle"}]})
+      + '<small class="dm-field-hint dm-field-wide">Valeurs de départ générées automatiquement. Elles restent provisoires tant que l’équilibrage n’est pas défini.</small>';
     if (tab === "licenses") form += field("Nom de la licence","name",item.name,{required:true,placeholder:"Nom de l’univers"}) + field("Identifiant","id",item.id || "",{placeholder:"Généré automatiquement",readonly:true}) + field("Organisation du roster","rotation",item.rotation,{select:[{value:"fixed",label:"Roster fixe"},{value:"classes",label:"Classes"},{value:"generation",label:"Rotation par génération"},{value:"random-10",label:"10 personnages aléatoires"},{value:"game",label:"Rotation par jeu"},{value:"arc",label:"Rotation par arc"}]}) + field("Description","description",item.description,{textarea:true,rows:5});
     if (tab === "synergies") form += field("Nom de la synergie","name",item.name,{required:true,placeholder:"Ex. Invocateurs"}) + field("Statut","status",item.status || "idea",{select:[{value:"idea",label:"Idée"},{value:"design",label:"À concevoir"},{value:"ready",label:"Prête"},{value:"archived",label:"Archivée"}]}) + field("Description","description",item.description,{textarea:true,rows:5});
     form += '</form><div class="dm-form-actions"><span id="dm-form-error"></span><button id="dm-save" class="dm-primary">' + (isNew ? "Créer la fiche" : "Enregistrer les modifications") + '</button></div>';
@@ -111,6 +130,7 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
     const value = name => form.elements[name]?.value.trim() || "";
     const name = value("name");
     const error = root.querySelector("#dm-form-error");
+    if (!form.reportValidity()) return;
     if (!name) { error.textContent = "Le nom est obligatoire."; return; }
     const item = { ...(old || {}), name };
     if (isNew) item.id = makeId(tab.slice(0, -1) || tab, name);
@@ -118,6 +138,7 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
       item.license = value("license"); item.group = value("group"); item.version = value("version");
       item.status = value("status"); item.tags = value("tags").split(",").map(tag=>tag.trim()).filter(Boolean);
       item.notes = value("notes");
+      item.combat = { cost:Number(value("combatCost")), maxHp:Number(value("combatHp")), attack:Number(value("combatAttack")), attackSpeed:Number(value("combatSpeed")), armor:Number(value("combatArmor")), range:Number(value("combatRange")), role:value("combatRole"), provisional:true };
     } else if (tab === "licenses") {
       item.rotation = value("rotation"); item.description = value("description");
     } else {
@@ -134,10 +155,14 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
   }
   function removeCurrent() {
     const item = current();
-    if (!item || !confirm('Supprimer définitivement "' + item.name + '" de cette base locale ?')) return;
+    if (!item) return;
+    if (tab === "licenses" && db.characters.some(character => character.license === item.id)) { notice = "Impossible de supprimer cette licence : des personnages y sont encore rattachés."; shell(); return; }
+    if (!confirm('Supprimer définitivement "' + item.name + '" de cette base locale ?')) return;
+    const wasNew = db.pending.some(entry => entry._type === tab && entry.id === item.id && entry._action === "create");
     db[tab] = db[tab].filter(entry=>entry.id!==item.id);
     db.pending = db.pending.filter(entry=>!(entry._type===tab && entry.id===item.id));
-    selectedId = null; notice = "Fiche supprimée de la base locale."; persist(); render();
+    if (!wasNew) db.pending.push({id:item.id,name:item.name,_type:tab,_action:"delete",_pending:true});
+    selectedId = null; notice = wasNew ? "Nouvelle fiche supprimée localement." : "Suppression enregistrée dans la file d’intégration."; persist(); render();
   }
   function submitPending() {
     if (!db.pending.length) return;

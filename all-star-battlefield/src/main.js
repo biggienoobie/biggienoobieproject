@@ -2,15 +2,9 @@ import { LICENSES, CHARACTERS, SYNERGIES } from "./data/seed.js";
 import "./styles.css";
 import { mountSolo } from "./game/solo.js";
 import { mountDevMode } from "./devmode.js";
+import { loadDatabase } from "./data/runtime.js";
 
-const KEY = "all-star-battlefield-devmode-v1";
-const clone = value => JSON.parse(JSON.stringify(value));
-const fresh = () => ({ licenses: clone(LICENSES), characters: clone(CHARACTERS), synergies: clone(SYNERGIES), pending: [] });
-let db;
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  db = saved && Array.isArray(saved.characters) ? { ...fresh(), ...saved, pending: saved.pending || [] } : fresh();
-} catch { db = fresh(); }
+const db = loadDatabase({ licenses: LICENSES, characters: CHARACTERS, synergies: SYNERGIES });
 const app = document.querySelector("#app");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 function home() {
