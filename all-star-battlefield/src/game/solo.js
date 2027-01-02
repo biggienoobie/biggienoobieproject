@@ -1,6 +1,7 @@
 import { BattleUnit, unitCost } from "./unit.js";
 import { AutoBattler } from "./auto-battler.js";
 import { mountFigurines, unmountFigurines } from "./figurines.js";
+import { calculateSynergies, applySynergyEffects } from "./synergies.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const letters = name => String(name || "?").split(/[\s—/-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
@@ -171,10 +172,11 @@ export class SoloMode {
   traits() {
     const counts = {};
     for (const unit of this.boardUnits) counts[unit.license] = (counts[unit.license] || 0) + 1;
-    return Object.entries(counts).map(([id, count]) => {
+    const universeTraits = Object.entries(counts).map(([id, count]) => {
       const license = this.db.licenses.find(l => l.id === id);
-      return {id, name: license ? license.name : id, count, threshold: count >= 4 ? 4 : count >= 2 ? 2 : 0, bonus: count >= 6 ? "+10% ATQ, +15% PV, +10 armure" : count >= 4 ? "+10% ATQ, +15% PV" : count >= 2 ? "+10% ATQ" : ""};
-    }).filter(t => t.count >= 2).sort((a,b) => b.count - a.count);
+      return {id, name: license ? license.name : id, count, threshold: count >= 6 ? 6 : count >= 4 ? 4 : count >= 2 ? 2 : 0, bonus: count >= 6 ? "+10% ATQ, +15% PV, +10 armure" : count >= 4 ? "+10% ATQ, +15% PV" : count >= 2 ? "+10% ATQ" : "", kind:"universe"};
+    }).filter(t => t.count >= 2);
+    return universeTraits.concat(calculateSynergies(this.boardUnits,this.db.synergies)).sort((a,b) => b.count-a.count);
   }
   prepareEnemies() {
     const count = Math.min(7, 1 + Math.floor(this.stage * 0.8));
@@ -203,6 +205,7 @@ export class SoloMode {
       if (count >= 4) { u.maxHp = Math.round(u.maxHp * 1.15); u.hp = u.maxHp; }
       if (count >= 6) u.armor += 10;
     });
+    applySynergyEffects(players,calculateSynergies(this.boardUnits,this.db.synergies));
     const enemies = this.enemyPreview.map(u => u.cloneForBattle("enemy", u.cell, 1 + this.stage * 0.06));
     this.battle = new AutoBattler(players, enemies);
     this.message = "Le combat est lancé. Les unités agissent automatiquement selon leur portée et leur vitesse.";

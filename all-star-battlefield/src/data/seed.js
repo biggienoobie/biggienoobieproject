@@ -25,10 +25,10 @@ sonic:["Sonic","Tails","Knuckles","Amy Rose","Shadow","Rouge","Silver","Blaze","
 };
 export const CHARACTERS=Object.entries(roster).flatMap(([license,names])=>names.map((name,i)=>({id:license+"-"+String(i+1).padStart(3,"0"),combat:provisionalCombatStats(license+"-"+String(i+1).padStart(3,"0")),name,license,group:license==="dofus"?"Douzien":license==="valorant"?"Agent":license==="pokemon"?(name==="Blue"||name==="Professeur Chen"?"Dresseur / Professeur":"Pokémon"):license==="resident-evil"?(["Albert Wesker","William Birkin","Nemesis","Mr. X","Jack Baker","Lady Dimitrescu","Krauser","Ramón Salazar","Alexia Ashford","Mother Miranda"].includes(name)?"Antagoniste":"Héros / Alliés"):license==="sonic"?(["Dr. Eggman","Metal Sonic","Mecha Sonic","Infinite","Chaos","Zavok","Orbot","Cubot"].includes(name)?"Antagoniste / Machine":"Héros"):name.includes(" — ")?name.split(" — ")[1]:"Personnage",version:"",tags:[],status:"candidate",notes:""})));
 export const SYNERGIES=[
-{id:"summoners",name:"Invocateurs",description:"Unités capables d'appeler des alliés ou créatures.",status:"idea"},
-{id:"bruisers",name:"Gros bras",description:"Combattants misant sur la puissance physique.",status:"idea"},
-{id:"machines",name:"Machines et inventions",description:"Robots, armures et créations technologiques.",status:"idea"},
-{id:"transformations",name:"Transformations",description:"Unités dont la forme ou les capacités évoluent.",status:"idea"},
-{id:"speedsters",name:"Rapidité",description:"Unités misant sur la vitesse et l'initiative.",status:"idea"},
-{id:"controllers",name:"Contrôle",description:"Unités capables de ralentir ou perturber l'adversaire.",status:"idea"}
+{id:"summoners",name:"Invocateurs",tag:"summoner",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Unités capables d'appeler des alliés ou créatures.",status:"idea"},
+{id:"bruisers",name:"Gros bras",tag:"bruiser",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Combattants misant sur la puissance physique.",status:"idea"},
+{id:"machines",name:"Machines et inventions",tag:"machine",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Robots, armures et créations technologiques.",status:"idea"},
+{id:"transformations",name:"Transformations",tag:"transformer",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Unités dont la forme ou les capacités évoluent.",status:"idea"},
+{id:"speedsters",name:"Rapidité",tag:"speedster",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Unités misant sur la vitesse et l'initiative.",status:"idea"},
+{id:"controllers",name:"Contrôle",tag:"controller",threshold:2,attackPct:10,hpPct:0,armor:0,description:"Unités capables de ralentir ou perturber l'adversaire.",status:"idea"}
 ];
