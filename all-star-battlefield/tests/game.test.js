@@ -5,7 +5,7 @@ import {AutoBattler} from "../src/game/auto-battler.js";
 import {calculateSynergies,applySynergyEffects} from "../src/game/synergies.js";
 import {interestIncome,streakIncome,roundIncome,xpNeededForLevel,sellPrice} from "../src/game/economy.js";
 import {selectWaveCharacters,waveSize} from "../src/game/waves.js";
-import {provisionalCombatStats,normalizeCombatStats} from "../src/data/runtime.js";
+import {provisionalCombatStats,normalizeCombatStats,loadDatabase} from "../src/data/runtime.js";
 const character=(id,combat={})=>({id,name:id,license:"test",combat:{...provisionalCombatStats(id),...combat}});
 const fighter=(id,side,cell,combat={})=>{const u=new BattleUnit(character(id,combat));u.side=side;u.cell=cell;return u;};
 test("combat profiles clamp invalid values",()=>{const s=normalizeCombatStats({cost:99,maxHp:-1,attack:0,attackSpeed:8,armor:-4,range:99,role:"invalid"},"test");assert.equal(s.cost,5);assert.equal(s.maxHp,provisionalCombatStats("test").maxHp);assert.equal(s.attack,provisionalCombatStats("test").attack);assert.equal(s.attackSpeed,3);assert.equal(s.armor,0);assert.equal(s.range,6);});
@@ -34,4 +34,21 @@ test("enemy waves rotate factions, respect stage cost caps and avoid duplicate u
  const first=selectWaveCharacters(pool,1,()=>0),second=selectWaveCharacters(pool,2,()=>0);
  assert.ok(first.every(c=>c.license==="a"));assert.ok(second.every(c=>c.license==="b"));
  assert.equal(new Set(first.map(c=>c.id)).size,first.length);assert.equal(waveSize(1),1);assert.equal(waveSize(4),4);
+});
+
+test("legacy local databases migrate default tags and combat stats without replacing custom stats",()=>{
+ const previous=globalThis.localStorage;
+ const stored={characters:[{id:"hero",name:"Hero",tags:[]},{id:"custom",name:"Custom",tags:["speedster"],combat:{cost:4,maxHp:900,attack:90,attackSpeed:1,armor:20,range:2,role:"distance"}}]};
+ globalThis.localStorage={getItem:()=>JSON.stringify(stored)};
+ try {
+  const db=loadDatabase({licenses:[],synergies:[],characters:[
+   {id:"hero",name:"Hero",tags:["machine"],combat:provisionalCombatStats("hero")},
+   {id:"custom",name:"Custom",tags:["machine"],combat:provisionalCombatStats("custom")}
+  ]});
+  assert.deepEqual(db.characters[0].tags,["machine"]);
+  assert.ok(db.characters[0].combat.maxHp>0);
+  assert.equal(db.characters[1].combat.cost,4);
+  assert.deepEqual(db.characters[1].tags,["speedster"]);
+  assert.equal(db.schemaVersion,2);
+ } finally { if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous; }
 });

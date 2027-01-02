@@ -1,4 +1,5 @@
 const STORAGE_KEY="all-star-battlefield-devmode-v1";
+const SCHEMA_VERSION=2;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const hash=value=>Array.from(String(value)).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17);
 export function provisionalCombatStats(id) {
@@ -18,7 +19,7 @@ export function normalizeCombatStats(stats,id) {
  return value;
 }
 export function loadDatabase(seed) {
- const fresh=()=>({licenses:clone(seed.licenses),characters:clone(seed.characters),synergies:clone(seed.synergies),pending:[]});
+ const fresh=()=>({schemaVersion:SCHEMA_VERSION,licenses:clone(seed.licenses),characters:clone(seed.characters),synergies:clone(seed.synergies),pending:[]});
  try {
   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
   if(!saved||!Array.isArray(saved.characters))return fresh();
@@ -27,6 +28,15 @@ export function loadDatabase(seed) {
   db.characters=db.characters.filter(item=>item&&item.id&&item.name);
   db.synergies=Array.isArray(db.synergies)?db.synergies:clone(seed.synergies);
   db.pending=Array.isArray(db.pending)?db.pending:[];
+  if((Number(saved.schemaVersion)||1)<SCHEMA_VERSION) {
+   const seeded=new Map(seed.characters.map(character=>[character.id,character]));
+   db.characters=db.characters.map(character=>{
+    const defaults=seeded.get(character.id);
+    const tags=Array.isArray(character.tags)&&character.tags.length?character.tags:(defaults?.tags?.length?clone(defaults.tags):(Array.isArray(character.tags)?character.tags:[]));
+    return {...character,tags,combat:character.combat||clone(defaults?.combat||provisionalCombatStats(character.id))};
+   });
+  }
+  db.schemaVersion=SCHEMA_VERSION;
   return db;
  } catch { return fresh(); }
 }
