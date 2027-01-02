@@ -18,29 +18,6 @@ jobs:
         working-directory: all-star-battlefield
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        id: goku-model-cache
-        with:
-          path: all-star-battlefield/public/assets/models/goku.glb
-          key: goku-glb-blender-5-${{ hashFiles('all-star-battlefield/tools/3d/build_goku.py') }}
-      - uses: actions/setup-python@v5
-        if: steps.goku-model-cache.outputs.cache-hit != 'true'
-        with:
-          python-version: '3.11'
-      - name: Install Blender
-        if: steps.goku-model-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Generate high-poly character assets
-        if: steps.goku-model-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p public/assets/models
-          blender -b -t 2 --python tools/3d/build_goku.py
-      - name: Verify high-poly character assets
-        run: |
-          test -s public/assets/models/goku.glb
-          ls -lh public/assets/models/goku.glb
       - uses: actions/setup-node@v4
         with:
           node-version: 22
