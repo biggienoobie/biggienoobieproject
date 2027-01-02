@@ -189,7 +189,7 @@ for o in bpy.context.scene.objects:
 bpy.context.view_layer.objects.active=next(o for o in bpy.context.scene.objects if o.type=="MESH")
 output_path=os.path.abspath(os.path.join("public","assets","models","goku.glb"))
 os.makedirs(os.path.dirname(output_path),exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=output_path,export_format="GLB",use_selection=True,export_apply=True,export_yup=True)
+bpy.ops.export_scene.gltf(filepath=output_path,export_format="GLB",use_selection=True,export_apply=True,export_yup=False)
 if not os.path.isfile(output_path) or os.path.getsize(output_path)<10000:
     raise RuntimeError("GLB export failed or produced an unexpectedly small file: "+output_path)
 print("HIGH_POLY_GOKU_EXPORTED",output_path,os.path.getsize(output_path))
