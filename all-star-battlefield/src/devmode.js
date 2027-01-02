@@ -71,7 +71,6 @@ export function mountDevMode(app, db, onBack, initialTab = "characters") {
   function renderDetail() {
     const root = app.querySelector("#dm-detail");
     if (!root) return;
-    unmountFigurines(root);
     const item = current();
     if (tab === "pending") {
       if (!item) { root.innerHTML = '<div class="dm-detail-empty"><div class="dm-empty-icon">◷</div><h2>Fiches en attente</h2><p>Sélectionne une entrée pour consulter son contenu, ou retire-la de la file.</p></div>'; return; }
