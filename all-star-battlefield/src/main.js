@@ -4,7 +4,7 @@ import { mountSolo } from "./game/solo.js";
 import { mountDevMode } from "./devmode.js";
 import { loadDatabase } from "./data/runtime.js";
 
-const db = loadDatabase({ licenses: LICENSES, characters: CHARACTERS, synergies: SYNERGIES });
+const db = loadDatabase({ licenses: LICENSES, characters: CHARACTERS, synergies: SYNERGIES, abilities: [] });
 const app = document.querySelector("#app");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 function home() {

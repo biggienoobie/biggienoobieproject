@@ -39,9 +39,9 @@ test("enemy waves rotate factions, respect stage cost caps and avoid duplicate u
 test("legacy local databases migrate default tags and combat stats without replacing custom stats",()=>{
  const previous=globalThis.localStorage;
  const stored={characters:[{id:"hero",name:"Hero",tags:[]},{id:"custom",name:"Custom",tags:["speedster"],combat:{cost:4,maxHp:900,attack:90,attackSpeed:1,armor:20,range:2,role:"distance"}}]};
- globalThis.localStorage={getItem:()=>JSON.stringify(stored)};
+ globalThis.localStorage={getItem:()=>JSON.stringify(stored),setItem:()=>{}};
  try {
-  const db=loadDatabase({licenses:[],synergies:[],characters:[
+  const db=loadDatabase({licenses:[],synergies:[],abilities:[],characters:[
    {id:"hero",name:"Hero",tags:["machine"],combat:provisionalCombatStats("hero")},
    {id:"custom",name:"Custom",tags:["machine"],combat:provisionalCombatStats("custom")}
   ]});
@@ -49,6 +49,6 @@ test("legacy local databases migrate default tags and combat stats without repla
   assert.ok(db.characters[0].combat.maxHp>0);
   assert.equal(db.characters[1].combat.cost,4);
   assert.deepEqual(db.characters[1].tags,["speedster"]);
-  assert.equal(db.schemaVersion,2);
+  assert.equal(db.schemaVersion,2);assert.deepEqual(db.abilities,[]);
  } finally { if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous; }
 });

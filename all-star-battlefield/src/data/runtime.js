@@ -19,7 +19,7 @@ export function normalizeCombatStats(stats,id) {
  return value;
 }
 export function loadDatabase(seed) {
- const fresh=()=>({schemaVersion:SCHEMA_VERSION,licenses:clone(seed.licenses),characters:clone(seed.characters),synergies:clone(seed.synergies),pending:[]});
+ const fresh=()=>({schemaVersion:SCHEMA_VERSION,licenses:clone(seed.licenses),characters:clone(seed.characters),synergies:clone(seed.synergies),abilities:clone(seed.abilities || []),pending:[]});
  try {
   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
   if(!saved||!Array.isArray(saved.characters))return fresh();
@@ -27,6 +27,7 @@ export function loadDatabase(seed) {
   db.licenses=Array.isArray(db.licenses)?db.licenses:clone(seed.licenses);
   db.characters=db.characters.filter(item=>item&&item.id&&item.name);
   db.synergies=Array.isArray(db.synergies)?db.synergies:clone(seed.synergies);
+  db.abilities=Array.isArray(db.abilities)?db.abilities:clone(seed.abilities || []);
   db.pending=Array.isArray(db.pending)?db.pending:[];
   if((Number(saved.schemaVersion)||1)<SCHEMA_VERSION) {
    const seeded=new Map(seed.characters.map(character=>[character.id,character]));
@@ -37,6 +38,7 @@ export function loadDatabase(seed) {
    });
   }
   db.schemaVersion=SCHEMA_VERSION;
+  if((Number(saved.schemaVersion)||1)<SCHEMA_VERSION)persistDatabase(db);
   return db;
  } catch { return fresh(); }
 }
