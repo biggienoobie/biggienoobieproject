@@ -275,7 +275,7 @@ function makeFigurine(canvas,character){
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
   };
-  const record={renderer,observer:null};
+  const record={renderer,scene,observer:null};
   renderers.set(canvas,record);
   if(typeof ResizeObserver!=="undefined"){
     record.observer=new ResizeObserver(resize);
@@ -322,6 +322,14 @@ export function unmountFigurines(root){
     const record=renderers.get(canvas);
     if(record){
       if(record.observer)record.observer.disconnect();
+      if(record.scene)record.scene.traverse(object=>{
+        if(object.geometry)object.geometry.dispose();
+        const materials=object.material?(Array.isArray(object.material)?object.material:[object.material]):[];
+        materials.forEach(material=>{
+          Object.values(material).forEach(value=>{if(value&&value.isTexture)value.dispose();});
+          material.dispose();
+        });
+      });
       record.renderer.dispose();
       record.renderer.forceContextLoss();
       renderers.delete(canvas);
