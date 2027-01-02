@@ -86,21 +86,21 @@ for i in range(12):
     a=2*pi*i/12
     uv("Rock facet %02d"%i,(.58*cos(a),.30,.58*sin(a)),(.28,.095,.23),rock,32,24,1)
 
-# Wide crouched stance and baggy gi trousers.
+# Upright, shoulder-width stance with straight legs and relaxed fighting-ready fists.
 for side in (-1,1):
-    x=side*.34
-    thigh=uv("Orange trouser • thigh",(x,.68,.0),(.34,.38,.34),orange,64,48,2);thigh.rotation_euler[2]=side*.18
-    shin=uv("Orange trouser • cuff",(side*.56,.49,.08),(.27,.26,.29),orange,64,48,2)
-    # Boot body, cuff, sole, toe and gold trim.
-    uv("Boot • blue leather",(side*.58,.31,.23),(.27,.22,.38),blue_hi,64,48,2)
-    uv("Boot • rounded toe",(side*.58,.27,.48),(.27,.17,.22),blue_hi,64,48,2)
-    uv("Boot • gold cuff",(side*.56,.49,.08),(.28,.075,.30),gold,48,32,1)
-    uv("Boot • sole",(side*.58,.16,.31),(.28,.065,.38),black,48,32,1)
+    x=side*.25
+    thigh=uv("Orange trouser • thigh",(x,.70,.0),(.255,.39,.27),orange,64,48,2);thigh.rotation_euler[2]=side*.045
+    shin=uv("Orange trouser • lower leg",(side*.25,.43,.035),(.225,.255,.245),orange,64,48,2)
+    # Boots stay directly beneath the legs, with the toes pointing forward.
+    uv("Boot • blue leather",(side*.25,.235,.20),(.225,.17,.285),blue_hi,64,48,2)
+    uv("Boot • rounded toe",(side*.25,.205,.405),(.225,.135,.18),blue_hi,64,48,2)
+    uv("Boot • gold cuff",(side*.25,.445,.035),(.235,.055,.255),gold,48,32,1)
+    uv("Boot • sole",(side*.25,.105,.245),(.235,.05,.31),black,48,32,1)
     for k in range(3):
-        curve("Red boot lace",[(side*.58-.13,.34,.43+k*.055),(side*.58,.37,.48+k*.055),(side*.58+.13,.34,.43+k*.055)],.018,red,12)
-    # Trouser folds as raised curved seams.
+        curve("Red boot lace",[(side*.25-.11,.265,.37+k*.045),(side*.25,.285,.415+k*.045),(side*.25+.11,.265,.37+k*.045)],.016,red,12)
+    # Vertical trouser folds emphasize the standing silhouette.
     for j in range(3):
-        curve("Trouser fold",[(x-side*.19,.88-j*.09,.24),(x,.82-j*.09,.32),(x+side*.17,.75-j*.09,.25)],.012,orange_hi,12)
+        curve("Trouser fold",[(x-side*.13,.91-j*.11,.20),(x,.81-j*.11,.265),(x+side*.13,.70-j*.11,.20)],.012,orange_hi,12)
 
 # Torso, undershirt, gi jacket panels, belt and knot.
 uv("Torso • navy undershirt",(0,1.12,0),(.43,.48,.31),blue,64,48,2)
