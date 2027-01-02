@@ -254,36 +254,78 @@ function buildFigure(scene,character){
 }
 const renderers=new WeakMap();
 function makeFigurine(canvas,character){
-  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.setSize(512,512,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.2;
   const scene=new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xe4f2ff,0x443044,2.1));
   const key=new THREE.DirectionalLight(0xffe0b0,3.2);key.position.set(3,5,5);scene.add(key);
   const fill=new THREE.DirectionalLight(0x7eb9ff,1.3);fill.position.set(-4,2,-3);scene.add(fill);
-  const camera=new THREE.PerspectiveCamera(30,1,.1,100);camera.position.set(0,1.82,8.4);camera.lookAt(0,1.72,0);
+  const camera=new THREE.PerspectiveCamera(30,1,.1,100);
+  camera.position.set(0,1.82,8.4);camera.lookAt(0,1.55,0);
+  const resize=()=>{
+    if(!canvas.isConnected)return;
+    const rect=canvas.getBoundingClientRect();
+    const width=Math.max(1,Math.round(rect.width||220));
+    const height=Math.max(1,Math.round(rect.height||210));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+    renderer.setSize(width,height,false);
+    camera.aspect=width/height;
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+  };
+  const record={renderer,observer:null};
+  renderers.set(canvas,record);
+  if(typeof ResizeObserver!=="undefined"){
+    record.observer=new ResizeObserver(resize);
+    record.observer.observe(canvas);
+  }
   const isGoku=character.id==="dragon-ball-001"||String(character.name||"").toLowerCase()==="goku"||String(character.name||"").toLowerCase().includes("son goku");
   if(isGoku){
+    canvas.title="Chargement du modèle high-poly de Goku…";
     const loader=new GLTFLoader();
     const base=import.meta.env.BASE_URL||"/";
     loader.load(base+"assets/models/goku.glb",gltf=>{
-      const model=gltf.scene;scene.add(model);
-      const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
-      model.position.x-=center.x;model.position.z-=center.z;
-      camera.position.set(4.8,3.0,8.5);camera.lookAt(0,1.75,0);
-      renderer.render(scene,camera);
-    },undefined,error=>{canvas.classList.add("figurine-fallback");canvas.title="Modèle high-poly indisponible : "+error.message;buildGoku(scene);renderer.render(scene,camera);});
+      if(!canvas.isConnected)return;
+      const model=gltf.scene;
+      scene.add(model);
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      const center=bounds.getCenter(new THREE.Vector3());
+      const scale=2.85/Math.max(size.y,.001);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+      camera.position.set(3.7,2.45,7.2);
+      camera.lookAt(0,1.28,0);
+      canvas.title="Goku — modèle 3D high-poly chargé";
+      canvas.classList.add("figurine-loaded");
+      resize();
+    },event=>{
+      if(event.total>0)canvas.title="Chargement du modèle high-poly de Goku… "+Math.round(event.loaded/event.total*100)+"%";
+    },error=>{
+      if(!canvas.isConnected)return;
+      console.error("Impossible de charger le modèle high-poly de Goku",error);
+      canvas.classList.add("figurine-fallback");
+      canvas.title="Modèle high-poly indisponible : affichage de secours";
+      buildGoku(scene);
+      resize();
+    });
   }else{
-    buildFigure(scene,character);renderer.render(scene,camera);
+    buildFigure(scene,character);
+    resize();
   }
-  renderers.set(canvas,renderer);
 }
 export function unmountFigurines(root){
   if(!root)return;
   root.querySelectorAll("canvas[data-figurine-id]").forEach(canvas=>{
-    const renderer=renderers.get(canvas);
-    if(renderer){renderer.dispose();renderer.forceContextLoss();renderers.delete(canvas);}
+    const record=renderers.get(canvas);
+    if(record){
+      if(record.observer)record.observer.disconnect();
+      record.renderer.dispose();
+      record.renderer.forceContextLoss();
+      renderers.delete(canvas);
+    }
   });
 }
 export function mountFigurines(root,characters=[]){
@@ -293,6 +335,7 @@ export function mountFigurines(root,characters=[]){
     if(renderers.has(canvas))return;
     const id=canvas.dataset.figurineId;
     const character=byId.get(id)||{id,name:canvas.dataset.characterName||id,license:id.split("-").slice(0,-1).join("-")};
-    try{makeFigurine(canvas,character);}catch(error){canvas.classList.add("figurine-fallback");canvas.title="Aperçu 3D indisponible : "+error.message;}
+    try{makeFigurine(canvas,character);}
+    catch(error){canvas.classList.add("figurine-fallback");canvas.title="Aperçu 3D indisponible : "+error.message;console.error(error);}
   });
 }
