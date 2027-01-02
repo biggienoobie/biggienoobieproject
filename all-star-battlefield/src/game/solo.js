@@ -210,7 +210,7 @@ export class SoloMode {
     this.battleTimer = window.setInterval(() => {
       if (!this.battle || this.phase !== "battle") return;
       this.battle.step();
-      this.render();
+      this.renderBattleFrame();
       if (this.battle.done) {
         window.clearInterval(this.battleTimer);
         this.battleTimer = null;
@@ -280,14 +280,44 @@ export class SoloMode {
         const unit = this.phase === "battle" ? getAt(enemy.concat(player), x, y) : y < 4 ? getAt(enemy, x, y) : getAt(player, x, y);
         const idx = y < 4 ? y * 7 + x : (y - 4) * 7 + x;
         const isPlayerCell = y >= 4;
-        html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
-          (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
+        html += '<button class="asb-hex ' + (isPlayerCell ? "player-hex " : "enemy-hex ") + (unit ? "occupied " : "") + '"' data-x="' + x + '" data-y="' + y + '"' + (isPlayerCell ? ' data-cell="' + idx + '"' : ' data-enemy-cell="true"') + '>' +
+          (unit ? '<canvas class="asb-mini-avatar asb-figurine" data-figurine-id="' + esc(unit.characterId) + '" data-unit-uid="' + esc(unit.uid) + '"></canvas><b>' + esc(unit.name) + '</b><small>' + Math.max(0, Math.ceil(unit.hp)) + ' PV</small><i style="width:' + Math.max(0, unit.hp / unit.maxHp * 100) + '%"></i>' : '<span class="hex-mark">·</span>') +
           '</button>';
       }
       html += '</div>';
     }
     html += '</div>';
     return html;
+  }
+  renderBattleFrame() {
+    if (!this.battle) return;
+    const active = this.battle.enemy.concat(this.battle.player).filter(unit => unit.hp > 0);
+    const byCell = new Map(active.map(unit => [unit.cell.x + "," + unit.cell.y, unit]));
+    const canvases = new Map(Array.from(this.app.querySelectorAll("canvas[data-unit-uid]")).map(canvas => [canvas.dataset.unitUid, canvas]));
+    for (const unit of active) {
+      const cell = this.app.querySelector('.asb-hex[data-x="' + unit.cell.x + '"][data-y="' + unit.cell.y + '"]');
+      const canvas = canvases.get(unit.uid);
+      if (cell && canvas && canvas.parentElement !== cell) cell.prepend(canvas);
+      if (canvas) canvas.style.display = "";
+    }
+    this.app.querySelectorAll(".asb-hex").forEach(cell => {
+      const unit = byCell.get(cell.dataset.x + "," + cell.dataset.y);
+      const canvas = cell.querySelector("canvas[data-unit-uid]");
+      let name = cell.querySelector("b"), hp = cell.querySelector("small"), bar = cell.querySelector("i");
+      if (unit) {
+        cell.classList.add("occupied"); cell.querySelector(".hex-mark")?.remove();
+        if (!name) { name = document.createElement("b"); cell.append(name); }
+        if (!hp) { hp = document.createElement("small"); cell.append(hp); }
+        if (!bar) { bar = document.createElement("i"); cell.append(bar); }
+        name.textContent = unit.name; hp.textContent = Math.max(0, Math.ceil(unit.hp)) + " PV";
+        bar.style.width = Math.max(0, unit.hp / unit.maxHp * 100) + "%";
+        if (canvas) canvas.style.display = "";
+      } else {
+        cell.classList.remove("occupied"); if (canvas) canvas.style.display = "none";
+        name?.remove(); hp?.remove(); bar?.remove();
+        if (!cell.querySelector(".hex-mark")) { const mark = document.createElement("span"); mark.className = "hex-mark"; mark.textContent = "·"; cell.append(mark); }
+      }
+    });
   }
   renderShop() {
     return '<div class="asb-shop-grid">' + this.shop.map((c, i) => {
@@ -301,6 +331,7 @@ export class SoloMode {
     }).join("") + '</div>';
   }
   render() {
+    unmountFigurines(this.app);
     const planning = this.phase === "planning";
     const playerTeam = this.boardUnits;
     const traits = this.traits();
