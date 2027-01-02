@@ -176,6 +176,13 @@ for s in (-1,1):
     for k in range(2):
         curve("Gi fabric fold",[(s*.12,1.34-k*.10,.245),(s*.22,1.20-k*.10,.275),(s*.32,1.05-k*.10,.21)],.012,orange_hi)
 
+# Short orange gi sleeves are fused cloth volumes, shaped around the shoulder and upper arm.
+for s in (-1,1):
+    metaball_sculpt(("Left" if s<0 else "Right")+" orange gi sleeve",[
+        ((s*.39,1.43,0),(.235,.22,.215)),
+        ((s*.47,1.28,.025),(.17,.18,.17))
+    ],orange,.035)
+
 # Blue wrist wraps, anatomically integrated hands and individually separated fingers.
 for s in (-1,1):
     uv("Blue wrist wrap",(s*.53,.91,.14),(.135,.075,.13),blue)
