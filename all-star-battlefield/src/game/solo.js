@@ -1,6 +1,6 @@
 import { BattleUnit, unitCost } from "./unit.js";
 import { AutoBattler } from "./auto-battler.js";
-import { mountFigurines } from "./figurines.js";
+import { mountFigurines, unmountFigurines } from "./figurines.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const letters = name => String(name || "?").split(/[\s—/-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
@@ -328,7 +328,7 @@ export class SoloMode {
     mountFigurines(this.app, this.db.characters);
   }
   bind() {
-    this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.goHome(); };
+    this.app.querySelector("#asb-home").onclick = () => { if (this.battleTimer) clearInterval(this.battleTimer); this.battleTimer = null; unmountFigurines(this.app); this.goHome(); };
     this.app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(Number(b.dataset.buy)));
     this.app.querySelectorAll("[data-unit-source]").forEach(b => {
       b.onclick = () => this.select(b.dataset.unitSource, Number(b.dataset.unitIndex));
